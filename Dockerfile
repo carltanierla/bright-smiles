@@ -67,4 +67,6 @@ COPY nginx.conf /etc/nginx/nginx.conf
 
 EXPOSE 80
 
-CMD ["sh", "-c", "php artisan migrate:fresh --force && nginx && php-fpm && npm run build"]
+CMD ["sh", "-c", "npm run build"]
+
+CMD ["sh", "-c", "php artisan migrate:fresh --force && nginx && php-fpm"]
