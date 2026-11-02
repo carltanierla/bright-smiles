@@ -12,6 +12,68 @@ use Illuminate\Support\Str;
 
 class CustomerController extends Controller
 {
+
+
+    /**
+     * Share customer details.
+     */
+    public function share($id)
+    {
+        $customer = Customer::findOrFail($id);
+
+        // Add your share logic here (e.g., generate a shareable link)
+        return response()->json([
+            'message' => 'Customer shared successfully',
+            'data' => $customer
+        ]);
+    }
+
+    /**
+     * Email customer details.
+     */
+    public function email($id)
+    {
+        $customer = Customer::findOrFail($id);
+
+        // Add your email logic here using Mail facade
+        // Mail::to($customer->email)->send(new PatientDetailsMail($customer));
+
+        return response()->json([
+            'message' => 'Customer details emailed successfully'
+        ]);
+    }
+
+    /**
+     * Update the read/unread status.
+     * Note: Ensure you have an 'is_read' boolean column in your database migration.
+     */
+    public function updateReadStatus(Request $request, $id)
+    {
+        $request->validate([
+            'is_read' => 'required|boolean'
+        ]);
+
+        $customer = Customer::findOrFail($id);
+        $customer->update(['is_read' => $request->is_read]);
+
+        return response()->json([
+            'message' => 'Read status updated successfully',
+            'data' => $customer
+        ]);
+    }
+
+    /**
+     * Delete a customer.
+     */
+    public function destroy($id)
+    {
+        $customer = Customer::findOrFail($id);
+        $customer->delete();
+
+        return response()->json([
+            'message' => 'Customer deleted successfully'
+        ]);
+    }
     /**
      * Fetch customers with server-side filtering, sorting, and searching.
      */

@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\MonthlyRecallController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,7 +29,26 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/payments', function () {
             return Inertia::render('Admin/OnlinePayment');
         })->name('payments');
+        Route::get('/patient-tracker', function () {
+            return Inertia::render('Admin/PatientTracker');
+        })->name('payments');
         Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
+
+        Route::get('/tasks', [TaskController::class, 'index'])->name('admin.tasks');
+        Route::post('/tasks', [TaskController::class, 'store'])->name('admin.tasks.store');
+        Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('admin.tasks.update');
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('admin.tasks.destroy');
+        
+        Route::get('/monthly-recall', function () {
+            return Inertia::render('Admin/MonthlyRecallList');
+        })->name('monthly-recall');
+
+        Route::get('/monthly-recall', [MonthlyRecallController::class, 'index'])->name('monthly-recall');
+        Route::get('/monthly-recalls', [MonthlyRecallController::class, 'index'])->name('monthly-recalls.index');
+        Route::post('/monthly-recalls', [MonthlyRecallController::class, 'store'])->name('monthly-recalls.store');
+        Route::put('/monthly-recalls/{monthlyRecall}', [MonthlyRecallController::class, 'update'])->name('monthly-recalls.update');
+        Route::post('/monthly-recalls/bulk', [MonthlyRecallController::class, 'bulkStore'])->name('monthly-recalls.bulk');
+
     });
 });
 

@@ -1,57 +1,59 @@
 <template>
     <Head title="Home" />
     <div
-        class="overflow-x-hidden bg-white font-sans text-slate-900 antialiased selection:bg-blue-900 selection:text-white"
+        class="overflow-x-hidden bg-white font-sans text-slate-800 antialiased selection:bg-[#0E84D8] selection:text-white"
     >
+        <!-- Navigation -->
         <nav
-            class="fixed z-50 w-full border-b border-slate-100 bg-white/90 backdrop-blur-lg transition-all duration-500"
+            class="fixed z-50 w-full bg-white/95 shadow-sm backdrop-blur-md transition-all duration-500"
         >
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div class="flex h-28 items-center justify-between">
+                <div class="flex h-24 items-center justify-between">
                     <a
                         href="#"
-                        class="flex items-center gap-2 tracking-widest transition-opacity hover:opacity-80"
+                        class="flex items-center gap-2 transition-opacity hover:opacity-80"
                     >
+                        <!-- Using a generic placeholder for the secondary/primary logo shape if the main isn't loading -->
                         <img
                             src="/images/BrightSmiles.png"
                             onerror="
                                 this.onerror = null;
                                 this.src =
-                                    'https://static.wixstatic.com/media/dd7742_f822f1d52c2e4135bdab54e19596ee94~mv2.jpg/v1/crop/x_0,y_126,w_1192,h_288/fill/w_466,h_112,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/Bright%20Smiles%20Orthodontic%20Service_JPG.jpg';
+                                    'https://placehold.co/400x120/ffffff/0E84D8?text=Bright+Smiles+Orthodontics&font=Montserrat';
                             "
-                            alt="Bright Smiles"
-                            class="h-9 w-auto object-contain"
+                            alt="Bright Smiles Orthodontics"
+                            class="h-16 w-auto object-contain"
                         />
                     </a>
-                    <div class="hidden items-center space-x-12 md:flex">
+                    <div class="hidden items-center space-x-8 md:flex">
                         <a
                             href="#"
-                            class="text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors duration-300 hover:text-blue-900"
+                            class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Home</a
                         >
                         <a
                             href="#about"
-                            class="text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors duration-300 hover:text-blue-900"
+                            class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Dr Ben</a
                         >
                         <a
                             href="#transformations"
-                            class="text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors duration-300 hover:text-blue-900"
+                            class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Results</a
                         >
                         <a
                             href="#technology"
-                            class="text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors duration-300 hover:text-blue-900"
+                            class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Technology</a
                         >
                         <a
                             href="#locations"
-                            class="text-xs font-semibold uppercase tracking-widest text-slate-400 transition-colors duration-300 hover:text-blue-900"
+                            class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Locations</a
                         >
                         <Link
                             href="/onlineform"
-                            class="bg-blue-900 px-8 py-4 text-xs font-bold uppercase tracking-widest text-white shadow-sm transition-all duration-300 hover:bg-slate-900 hover:shadow-lg"
+                            class="rounded-full bg-[#0E84D8] px-8 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1FA8F0] hover:shadow-lg hover:shadow-[#1FA8F0]/30"
                         >
                             Book Online
                         </Link>
@@ -59,13 +61,13 @@
                     <div class="flex items-center md:hidden">
                         <button
                             @click="toggleMenu"
-                            class="p-2 text-slate-900 transition-colors hover:text-blue-900 focus:outline-none"
+                            class="p-2 text-[#0E84D8] transition-colors focus:outline-none"
                         >
                             <i
                                 :class="
                                     isMobileMenuOpen
-                                        ? 'fa-solid fa-xmark text-2xl'
-                                        : 'fa-solid fa-bars text-2xl'
+                                        ? 'fa-solid fa-xmark text-3xl'
+                                        : 'fa-solid fa-bars text-3xl'
                                 "
                             ></i>
                         </button>
@@ -73,9 +75,10 @@
                 </div>
             </div>
 
+            <!-- Mobile Menu -->
             <div
                 :class="[
-                    'absolute w-full origin-top flex-col border-t border-slate-100 bg-white px-6 py-6 shadow-2xl transition-all duration-300 md:hidden',
+                    'absolute w-full origin-top flex-col bg-white px-6 py-6 shadow-2xl transition-all duration-300 md:hidden',
                     isMobileMenuOpen
                         ? 'scale-y-100 opacity-100'
                         : 'pointer-events-none scale-y-0 opacity-0',
@@ -84,135 +87,190 @@
                 <a
                     @click="toggleMenu"
                     href="#about"
-                    class="block border-b border-slate-50 py-4 font-semibold tracking-wide text-slate-600"
+                    class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Meet Dr Ben</a
                 >
                 <a
                     @click="toggleMenu"
                     href="#transformations"
-                    class="block border-b border-slate-50 py-4 font-semibold tracking-wide text-slate-600"
+                    class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Transformations</a
                 >
                 <a
                     @click="toggleMenu"
                     href="#technology"
-                    class="block border-b border-slate-50 py-4 font-semibold tracking-wide text-slate-600"
+                    class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Technology</a
                 >
                 <a
                     @click="toggleMenu"
                     href="#locations"
-                    class="block border-b border-slate-50 py-4 font-semibold tracking-wide text-slate-600"
+                    class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Locations</a
                 >
                 <a
                     @click="toggleMenu"
                     href="#faq"
-                    class="block border-b border-slate-50 py-4 font-semibold tracking-wide text-slate-600"
+                    class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >FAQ</a
                 >
                 <Link
                     href="/onlineform"
                     @click="toggleMenu"
-                    class="mt-6 block bg-blue-900 py-4 text-center text-xs font-bold uppercase tracking-widest text-white"
+                    class="mt-6 block rounded-full bg-[#0E84D8] py-4 text-center text-sm font-semibold text-white shadow-md"
                     >Start Your Journey
                 </Link>
             </div>
         </nav>
 
+        <!-- Hero Section -->
         <section
-            class="relative overflow-hidden bg-slate-50 pb-28 pt-48 lg:pb-44 lg:pt-64"
+            class="lg:pt-25 relative overflow-hidden bg-gradient-to-br from-[#F3F5F7] via-[#FFFFFF] to-[#1FA8F0]/15 pb-28 pt-36 lg:pb-40"
         >
+            <!-- Vibrant Ambient Blue & Cyan Gradient Blobs (softened for the lighter background) -->
+            <div
+                class="absolute -right-32 -top-32 h-[600px] w-[600px] rounded-full bg-gradient-to-br from-[#58C8F4]/20 to-[#1FA8F0]/10 blur-[100px]"
+            ></div>
+            <div
+                class="absolute -left-32 top-40 h-[500px] w-[500px] rounded-full bg-gradient-to-tr from-[#0E84D8]/15 to-[#58C8F4]/15 blur-[90px]"
+            ></div>
+            <div
+                class="absolute bottom-10 left-1/3 h-[400px] w-[400px] rounded-full bg-[#1FA8F0]/10 blur-[90px]"
+            ></div>
+
             <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div class="grid items-center gap-16 lg:grid-cols-12 lg:gap-8">
+                <div class="grid items-center gap-16 lg:grid-cols-12 lg:gap-12">
                     <div
-                        class="lg:col-span-6"
+                        class="lg:col-span-8"
                         data-aos="fade-up"
-                        data-aos-duration="1200"
+                        data-aos-duration="1000"
                     >
-                        <h1
-                            class="font-display mb-10 text-5xl font-light leading-none tracking-tight text-slate-900 sm:text-6xl lg:text-7xl"
+                        <div
+                            class="mb-4 inline-flex items-center gap-5 rounded-full border border-[#0E84D8]/20 bg-[#0E84D8]/5 px-4 py-2 text-sm font-semibold text-[#0E84D8] shadow-sm backdrop-blur-md"
                         >
-                            Your Smile.<br />
-                            <span class="font-bold text-blue-900"
-                                >Your Confidence.</span
+                            <i class="fa-solid fa-star text-[#1FA8F0]"></i>
+                            Clean, modern and confident care.
+                        </div>
+                        <h1
+                            class="mb-8 text-5xl font-bold leading-tight text-slate-800 sm:text-6xl lg:text-6xl"
+                        >
+                            Welcome<br />
+                            <span class="text-[#0E84D8]"
+                                >TO THE NEXT BIG THING</span
                             ><br />
-                            Your Future.
+                            in Smile Design!
                         </h1>
                         <p
-                            class="mb-12 max-w-lg text-lg font-light leading-relaxed text-slate-500 sm:text-xl"
+                            class="mb-5 text-xs font-medium leading-relaxed text-slate-600 sm:text-lg"
                         >
-                            Specialist Orthodontic Care for Children, Teens &
-                            Adults. Experience world-class digital smile design
-                            in an exclusive, high-end environment.
+                            <span class="font-bold"
+                                >And welcome to 'Bright Smiles'!</span
+                            ><br /><br />
+                            Our Smile Design team consists of highly trained
+                            dental, orthodontic, and image consultants whose
+                            goal is to fix your smile so that you can look and
+                            feel your best!<br />
+                            <br />
+                            Right here in Bunbury, we know life can get busy, so
+                            we make taking care of your smile easy and
+                            convenient. We love what we do, and our enthusiastic
+                            team is passionate about helping you to love your
+                            teeth because at Bright Smiles...
                         </p>
+                        <div>
+                            <h1
+                                class="mb-8 text-5xl font-bold leading-tight text-slate-800 sm:text-6xl lg:text-6xl"
+                            >
+                                <span class="text-[#0E84D8]"
+                                    >Your Smile makes Us Smile!</span
+                                >
+                            </h1>
+                        </div>
                         <div
                             class="flex max-w-md flex-col gap-4 sm:max-w-none sm:flex-row"
                         >
                             <Link href="/onlineform">
                                 <a
-                                    class="flex items-center justify-center gap-3 bg-blue-900 px-10 py-5 text-center text-xs font-bold uppercase tracking-widest text-white shadow-md transition-all duration-300 hover:bg-slate-900 hover:shadow-xl"
+                                    class="flex w-full items-center justify-center gap-3 rounded-full bg-[#0E84D8] px-8 py-4 text-center text-sm font-bold text-white shadow-xl shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1FA8F0] hover:shadow-2xl hover:shadow-[#1FA8F0]/30 sm:w-auto"
                                 >
-                                    Schedule Your Consultation
+                                    Book Your Consultation
                                     <i
-                                        class="fa-solid fa-arrow-right text-xs"
+                                        class="fa-solid fa-arrow-right text-sm"
                                     ></i>
                                 </a>
                             </Link>
                             <a
-                                href="#transformations"
-                                class="flex items-center justify-center border border-slate-300 bg-transparent px-10 py-5 text-center text-xs font-bold uppercase tracking-widest text-slate-900 transition-all duration-300 hover:border-slate-400 hover:bg-white"
+                                @click="togglePhonePopup"
+                                class="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-[#0E84D8]/30 bg-[#0E84D8]/5 px-8 py-4 text-center text-sm font-semibold text-[#0E84D8] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:bg-[#0E84D8]/10 sm:w-auto"
                             >
-                                See What's Possible
+                                <i class="fa-solid fa-phone"></i> Call us
                             </a>
                         </div>
                     </div>
 
+                    <!-- Hero Image Container -->
                     <div
-                        class="relative lg:col-span-6"
+                        class="relative flex items-end justify-center lg:col-span-4"
                         data-aos="fade-up"
-                        data-aos-duration="1200"
+                        data-aos-duration="1000"
                         data-aos-delay="200"
                     >
+                        <!-- Backing glow highlight for high-contrast subject separation -->
                         <div
-                            class="h-137.5 lg:h-162.5 group relative overflow-hidden bg-slate-200 shadow-2xl"
+                            class="absolute -inset-3 z-0 rounded-full bg-gradient-to-tr from-[#0E84D8]/15 to-[#58C8F4]/15 blur-[70px]"
+                        ></div>
+
+                        <div
+                            class="group relative z-10 flex h-[600px] w-full items-end justify-center lg:h-[500px]"
                         >
-                            <img
-                                src="/images/BrightSmileHero1.png"
-                                onerror="
-                                    this.onerror = null;
-                                    this.src =
-                                        'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=800&q=80';
-                                "
-                                alt="Confident Patient Experiencing Professional Orthodontic Care"
-                                class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            />
+                            <!-- NEW WRAPPER: Handles the hover scaling so the image and teeth glow scale together -->
+                            <div
+                                class="relative inline-block h-full w-auto origin-bottom scale-125 transition-transform duration-700 group-hover:scale-[1.4]"
+                            >
+                                <img
+                                    src="/images/hero.png"
+                                    alt="Confident Patient with a Bright Smile"
+                                    class="relative z-10 h-full w-auto object-contain object-bottom drop-shadow-2xl"
+                                />
+
+                                <!-- THE GLOW EFFECT -->
+                                <!-- Adjust top-[X%] and left-[X%] slightly if it doesn't perfectly align with the teeth in your final render -->
+                                <div
+                                    class="absolute left-[50%] top-[40%] z-20 h-6 w-16 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-[50%] bg-white/70 mix-blend-overlay blur-md"
+                                ></div>
+
+                                <!-- OPTIONAL: A sparkling star that appears on hover for an extra "gleam" -->
+                                <i
+                                    class="fa-solid fa-sparkles absolute left-[56%] top-[31%] z-20 -translate-x-1/2 -translate-y-1/2 animate-pulse text-xl text-white opacity-0 drop-shadow-[0_0_10px_rgba(255,255,255,1)] transition-opacity duration-700 group-hover:opacity-100"
+                                ></i>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="border-y border-slate-100 bg-white py-16">
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <!-- Stats Section -->
+        <section class="relative z-20 -mt-12 bg-transparent px-6 sm:px-8">
+            <div
+                class="mx-auto max-w-7xl rounded-3xl bg-white p-8 shadow-xl shadow-slate-200/50 lg:p-12"
+            >
                 <div
-                    class="grid grid-cols-2 gap-12 divide-y divide-slate-100 text-center md:grid-cols-4 md:gap-4 md:divide-x md:divide-y-0"
+                    class="grid grid-cols-2 gap-8 divide-y divide-slate-100 text-center md:grid-cols-4 md:gap-4 md:divide-x md:divide-y-0"
                 >
                     <div
                         v-for="(stat, index) in stats"
                         :key="index"
-                        class="pt-6 md:pt-0"
-                        data-aos="fade-in"
-                        :data-aos-delay="index * 150"
+                        class="pt-4 md:pt-0"
+                        data-aos="fade-up"
+                        :data-aos-delay="index * 100"
                     >
                         <p
-                            class="font-display mb-3 text-4xl font-bold text-blue-900 lg:text-5xl"
+                            class="mb-2 text-4xl font-bold text-[#1FA8F0] lg:text-5xl"
                         >
                             {{ stat.number }}
                         </p>
-                        <p
-                            class="text-xs font-bold uppercase tracking-widest text-slate-400"
-                        >
+                        <p class="text-sm font-semibold text-slate-500">
                             {{ stat.label }}
                         </p>
                     </div>
@@ -220,44 +278,69 @@
             </div>
         </section>
 
-        <section class="bg-slate-50 py-32 lg:py-44">
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div
-                    class="mx-auto mb-24 max-w-2xl text-center"
-                    data-aos="fade-up"
-                >
+        <!-- Why Choose Us -->
+        <section
+            class="relative overflow-hidden bg-[radial-gradient(ellipse_at_bottom_center,_var(--tw-gradient-stops))] from-[#58C8F4] via-[#1FA8F0] to-[#0E84D8] py-24 lg:py-32"
+        >
+            <!-- Decorative dots mimicking Launchpad's starry background using Bright Smiles colors -->
+            <div
+                class="absolute left-1/4 top-1/4 h-1 w-1 rounded-full bg-white opacity-60"
+            ></div>
+            <div
+                class="absolute right-1/4 top-1/3 h-1.5 w-1.5 rounded-full bg-[#F3F5F7] opacity-80 blur-[1px]"
+            ></div>
+            <div
+                class="absolute bottom-1/3 left-1/3 h-2 w-2 rounded-full bg-[#58C8F4] opacity-50 blur-[2px]"
+            ></div>
+            <div
+                class="absolute bottom-1/4 right-1/3 h-1 w-1 rounded-full bg-white opacity-40"
+            ></div>
+
+            <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+                <div class="mb-12 text-center" data-aos="fade-up">
                     <h2
-                        class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                        class="mb-4 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
                     >
                         The Bright Smiles Difference
                     </h2>
-                    <h3
-                        class="font-display text-4xl font-bold text-slate-900 lg:text-5xl"
-                    >
+                    <h3 class="text-4xl font-bold text-white lg:text-5xl">
                         Why Families Choose Us
                     </h3>
                 </div>
-                <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+
+                <!-- Enlarged Centered Family Image -->
+                <div
+                    class="mb-16 flex justify-center"
+                    data-aos="fade-up"
+                    data-aos-delay="100"
+                >
+                    <img
+                        src="/images/family.png"
+                        alt="Happy family smiling"
+                        class="w-full max-w-5xl rounded-[2.5rem] object-cover shadow-2xl shadow-black/30"
+                    />
+                </div>
+
+                <!-- Smaller Reason Cards in 3 Columns / 2 Rows -->
+                <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     <div
                         v-for="(reason, index) in reasons"
                         :key="index"
-                        class="flex flex-col justify-between border border-slate-100 bg-white p-10 transition-all duration-300 hover:border-slate-200 hover:shadow-xl"
+                        class="group flex flex-col justify-between rounded-2xl bg-white p-6 shadow-md transition-all duration-300 hover:-translate-y-2 hover:shadow-xl hover:shadow-black/20"
                         data-aos="fade-up"
                         :data-aos-delay="index * 100"
                     >
                         <div>
                             <div
-                                class="mb-8 flex h-12 w-12 items-center justify-center rounded-none bg-slate-50"
+                                class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F3F5F7] text-xl text-[#0E84D8] transition-colors duration-300 group-hover:bg-[#0E84D8] group-hover:text-white"
                             >
-                                <i
-                                    class="fa-solid fa-square-check text-xl text-blue-900"
-                                ></i>
+                                <i class="fa-solid fa-tooth"></i>
                             </div>
-                            <h4 class="mb-4 text-lg font-bold text-slate-900">
+                            <h4 class="mb-2 text-lg font-bold text-slate-800">
                                 {{ reason.title }}
                             </h4>
                             <p
-                                class="text-sm font-light leading-relaxed text-slate-500"
+                                class="text-sm font-medium leading-relaxed text-slate-500"
                             >
                                 {{ reason.desc }}
                             </p>
@@ -268,19 +351,19 @@
         </section>
 
         <!-- About Section -->
-        <section
-            id="about"
-            class="border-t border-slate-100 bg-white py-32 lg:py-44"
-        >
-            <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-                <div class="grid items-center gap-20 lg:grid-cols-12">
+        <section id="about" class="bg-[#F3F5F7] py-24 lg:py-32">
+            <div class="mx-auto max-w-8xl px-10 sm:px-8 lg:px-12">
+                <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+                    
+                    <div class="lg:col-span-1"></div>
+                    <!-- WIDENED IMAGE COLUMN: Changed from col-span-6 to col-span-7 -->
                     <div
-                        class="lg:col-span-6"
+                        class="lg:col-span-5"
                         data-aos="fade-right"
-                        data-aos-duration="1200"
+                        data-aos-duration="1000"
                     >
                         <div
-                            class="h-150 group relative overflow-hidden bg-slate-100 shadow-2xl"
+                            class="group relative aspect-square w-full overflow-hidden rounded-[2rem] bg-white shadow-xl sm:aspect-auto sm:h-[700px] lg:h-[800px]"
                         >
                             <transition name="fade" mode="out-in">
                                 <img
@@ -295,107 +378,117 @@
                                             ].fallback
                                     "
                                     :alt="aboutImages[currentAboutIndex].alt"
-                                    class="group-hover:scale-103 h-full w-full object-cover transition-transform duration-700"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                                 />
                             </transition>
                             <div
-                                class="backdrop-blur-xs absolute bottom-6 left-6 z-10 flex gap-2 bg-slate-950/40 p-2"
+                                class="absolute bottom-6 left-6 z-10 flex gap-2 rounded-full bg-white/90 px-4 py-3 shadow-lg backdrop-blur-md"
                             >
                                 <span
                                     v-for="(_, index) in aboutImages"
                                     :key="index"
                                     :class="[
-                                        'h-1.5 transition-all duration-300',
+                                        'h-2.5 rounded-full transition-all duration-300',
                                         currentAboutIndex === index
-                                            ? 'w-6 bg-white'
-                                            : 'w-1.5 bg-white/50',
+                                            ? 'w-8 bg-[#0E84D8]'
+                                            : 'w-2.5 bg-slate-300',
                                     ]"
                                 ></span>
                             </div>
                         </div>
                     </div>
 
+                    <!-- REDUCED TEXT COLUMN: Changed from col-span-6 to col-span-5 -->
                     <div
-                        class="lg:col-span-6"
+                        class="lg:col-span-5"
                         data-aos="fade-left"
-                        data-aos-duration="1200"
+                        data-aos-duration="1000"
                     >
                         <h2
-                            class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#1FA8F0]"
                         >
                             Your Professional Smile Designer
                         </h2>
                         <h3
-                            class="font-display mb-8 text-4xl font-bold leading-tight text-slate-900 lg:text-5xl"
+                            class="mb-6 text-4xl font-bold leading-tight text-slate-800 lg:text-5xl"
                         >
                             Dr. Benjamin Tai
                         </h3>
 
                         <p
-                            class="mb-12 max-w-2xl text-xl font-light leading-relaxed text-slate-500"
+                            class="mb-8 text-lg font-medium leading-relaxed text-slate-600"
                         >
                             People don't just invest in clinical alignment; they
                             trust the practitioner behind the artistry. Dr. Tai
                             combines meticulous biomedical detail with decades
-                            of specialized clinical training to deliver elite
-                            dental architecture.
+                            of specialized clinical training to deliver an
+                            approachable, world-class orthodontic experience.
                         </p>
 
-                        <div class="mb-12 grid gap-6 sm:grid-cols-2">
+                        <!-- Adjusted grid gap slightly for the narrower column -->
+                        <div class="mb-6 grid gap-3 sm:grid-cols-2">
                             <div
-                                class="flex items-start gap-4 border border-slate-100 bg-slate-50 p-4"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
                             >
-                                <i
-                                    class="fa-solid fa-ribbon mt-0.5 text-lg text-blue-900"
-                                ></i>
+                                <div
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
+                                >
+                                    <i class="fa-solid fa-ribbon text-lg"></i>
+                                </div>
                                 <div>
                                     <h5
-                                        class="mb-1 text-sm font-bold text-slate-900"
+                                        class="mb-1 text-base font-bold text-slate-800"
                                     >
                                         Elite Accreditation
                                     </h5>
                                     <p
-                                        class="text-xs font-light text-slate-500"
+                                        class="text-sm font-medium text-slate-500"
                                     >
-                                        Award-winning Specialist Orthodontist &
-                                        Doctorate Graduate
+                                        Award-winning Specialist Orthodontist
                                     </p>
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 border border-slate-100 bg-slate-50 p-4"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
                             >
-                                <i
-                                    class="fa-solid fa-graduation-cap mt-0.5 text-lg text-blue-900"
-                                ></i>
+                                <div
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
+                                >
+                                    <i
+                                        class="fa-solid fa-graduation-cap text-lg"
+                                    ></i>
+                                </div>
                                 <div>
                                     <h5
-                                        class="mb-1 text-sm font-bold text-slate-900"
+                                        class="mb-1 text-base font-bold text-slate-800"
                                     >
                                         Academic Eminence
                                     </h5>
                                     <p
-                                        class="text-xs font-light text-slate-500"
+                                        class="text-sm font-medium text-slate-500"
                                     >
-                                        Doctor of Clinical Dentistry
-                                        (Orthodontics), UWA
+                                        Doctor of Clinical Dentistry, UWA
                                     </p>
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 border border-slate-100 bg-slate-50 p-4"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
                             >
-                                <i
-                                    class="fa-solid fa-wand-magic-sparkles mt-0.5 text-lg text-blue-900"
-                                ></i>
+                                <div
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
+                                >
+                                    <i
+                                        class="fa-solid fa-wand-magic-sparkles mt-0.5 text-lg"
+                                    ></i>
+                                </div>
                                 <div>
                                     <h5
-                                        class="mb-1 text-sm font-bold text-slate-900"
+                                        class="mb-1 text-base font-bold text-slate-800"
                                     >
                                         Digital Mapping Master
                                     </h5>
                                     <p
-                                        class="text-xs font-light text-slate-500"
+                                        class="text-sm font-medium text-slate-500"
                                     >
                                         Advanced Digital Smile Design Expert &
                                         Innovator
@@ -403,19 +496,23 @@
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 border border-slate-100 bg-slate-50 p-4"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
                             >
-                                <i
-                                    class="fa-solid fa-gem mt-0.5 text-lg text-blue-900"
-                                ></i>
+                                <div
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
+                                >
+                                    <i
+                                        class="fa-solid fa-gem mt-0.5 text-lg"
+                                    ></i>
+                                </div>
                                 <div>
                                     <h5
-                                        class="mb-1 text-sm font-bold text-slate-900"
+                                        class="mb-1 text-base font-bold text-slate-800"
                                     >
                                         Proven Outcomes
                                     </h5>
                                     <p
-                                        class="text-xs font-light text-slate-500"
+                                        class="text-sm font-medium text-slate-500"
                                     >
                                         Thousands of complex smiles curated
                                         across Australia
@@ -424,9 +521,11 @@
                             </div>
                         </div>
 
-                        <div class="max-w-xl border-l-4 border-blue-900 pl-8">
+                        <div
+                            class="rounded-2xl bg-[#0E84D8] p-8 text-white shadow-lg"
+                        >
                             <p
-                                class="font-display text-xl italic leading-relaxed text-slate-900"
+                                class="text-lg font-medium italic leading-relaxed"
                             >
                                 "Orthodontics is the architecture of
                                 self-esteem. We don't just reposition teeth; we
@@ -435,50 +534,52 @@
                             </p>
                         </div>
                     </div>
+                    <div class="lg:col-span-2"></div>
                 </div>
             </div>
         </section>
 
+        <!-- Conditions Section -->
         <section
             id="conditions"
-            class="overflow-hidden bg-slate-950 py-32 text-white lg:py-44"
+            class="overflow-hidden bg-[#0E84D8] py-24 lg:py-32"
         >
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
-                    class="mb-24 flex flex-col items-stretch justify-between gap-8 md:flex-row md:items-end"
+                    class="mb-16 flex flex-col items-start justify-between gap-8 md:flex-row md:items-end"
                 >
-                    <div class="max-w-xl">
+                    <div class="max-w-2xl">
                         <h2
-                            class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-400"
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
                         >
                             Clinical Education
                         </h2>
                         <h3
-                            class="font-display text-4xl font-bold leading-tight lg:text-5xl"
+                            class="text-4xl font-bold leading-tight text-white lg:text-5xl"
                         >
                             Understanding Common<br />Orthodontic Conditions
                         </h3>
                     </div>
-                    <div class="flex gap-3 self-end">
+                    <div class="flex gap-4">
                         <button
                             @click="prevCondition"
-                            class="flex h-14 w-14 items-center justify-center border border-slate-800 transition-all duration-300 hover:border-white hover:bg-white hover:text-slate-950"
+                            class="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-300 hover:bg-white hover:text-[#0E84D8]"
                             aria-label="Previous Condition"
                         >
-                            <i class="fa-solid fa-arrow-left text-sm"></i>
+                            <i class="fa-solid fa-arrow-left"></i>
                         </button>
                         <button
                             @click="nextCondition"
-                            class="flex h-14 w-14 items-center justify-center border border-slate-800 transition-all duration-300 hover:border-white hover:bg-white hover:text-slate-950"
+                            class="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-300 hover:bg-white hover:text-[#0E84D8]"
                             aria-label="Next Condition"
                         >
-                            <i class="fa-solid fa-arrow-right text-sm"></i>
+                            <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
                 </div>
 
                 <div
-                    class="relative overflow-hidden border border-slate-900 bg-slate-900 shadow-2xl"
+                    class="relative overflow-hidden rounded-[2.5rem] bg-white shadow-2xl"
                 >
                     <transition name="fade" mode="out-in">
                         <div
@@ -486,64 +587,64 @@
                             class="grid items-stretch lg:grid-cols-12"
                         >
                             <div
-                                class="group relative flex h-80 bg-slate-800 sm:h-[450px] lg:col-span-6 lg:h-[550px]"
+                                class="group relative flex h-72 sm:h-[400px] lg:col-span-6 lg:h-[550px]"
                             >
+                                <img
+                                    :src="activeCondition.image"
+                                    onerror="
+                                        this.onerror = null;
+                                        this.src =
+                                            'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=800&q=80';
+                                    "
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                    :alt="`Clinical diagram illustrating ${activeCondition.name}`"
+                                />
                                 <div
-                                    class="relative h-full w-full overflow-hidden"
-                                >
-                                    <img
-                                        :src="activeCondition.image"
-                                        onerror="
-                                            this.onerror = null;
-                                            this.src =
-                                                'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=800&q=80';
-                                        "
-                                        class="group-hover:scale-103 h-full w-full object-cover transition-transform duration-700"
-                                        :alt="`Clinical diagram illustrating ${activeCondition.name}`"
-                                    />
-                                    <span
-                                        class="absolute bottom-6 left-6 bg-blue-900 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white"
-                                        >Condition Profile</span
-                                    >
-                                </div>
+                                    class="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent"
+                                ></div>
                             </div>
 
                             <div
-                                class="flex flex-col justify-center bg-gradient-to-br from-slate-900 to-slate-950 p-10 sm:p-16 lg:col-span-6"
+                                class="flex flex-col justify-center p-10 sm:p-14 lg:col-span-6"
                             >
-                                <div class="mb-4 flex items-center gap-3">
+                                <div
+                                    class="mb-4 inline-flex rounded-full bg-[#F3F5F7] px-4 py-2"
+                                >
                                     <span
-                                        class="text-xs font-bold uppercase tracking-widest text-blue-400"
-                                        >Structural Diagnosis</span
+                                        class="text-xs font-bold uppercase tracking-wider text-[#1FA8F0]"
+                                        >Condition Profile</span
                                     >
                                 </div>
                                 <h4
-                                    class="font-display mb-6 text-3xl font-bold text-white sm:text-4xl"
+                                    class="mb-4 text-3xl font-bold text-slate-800 sm:text-4xl"
                                 >
                                     {{ activeCondition.name }}
                                 </h4>
                                 <p
-                                    class="mb-10 text-lg font-light leading-relaxed text-slate-300 sm:text-xl"
+                                    class="mb-8 text-lg font-medium leading-relaxed text-slate-600"
                                 >
                                     {{ activeCondition.description }}
                                 </p>
 
-                                <div
-                                    class="mb-10 space-y-3 border-l-2 border-slate-700 pl-6"
-                                >
-                                    <p class="text-sm font-bold text-slate-200">
+                                <div class="mb-10 rounded-2xl bg-[#F3F5F7] p-6">
+                                    <p
+                                        class="mb-3 text-sm font-bold text-slate-800"
+                                    >
                                         Potential Clinical Impacts:
                                     </p>
                                     <ul
-                                        class="list-disc pl-4 text-sm font-light text-slate-400"
+                                        class="space-y-2 text-sm font-medium text-slate-600"
                                     >
                                         <li
                                             v-for="(
                                                 impact, idx
                                             ) in activeCondition.impacts"
                                             :key="idx"
-                                            class="mb-1"
+                                            class="flex items-start gap-3"
                                         >
+                                            <i
+                                                class="fa-solid fa-circle-check mt-1 text-[#1FA8F0]"
+                                            ></i>
                                             {{ impact }}
                                         </li>
                                     </ul>
@@ -552,11 +653,11 @@
                                 <div>
                                     <a
                                         href="#booking"
-                                        class="group inline-flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-white transition-colors duration-300 hover:text-blue-400"
+                                        class="group inline-flex items-center gap-3 text-sm font-bold text-[#0E84D8] transition-colors duration-300 hover:text-[#1FA8F0]"
                                     >
                                         Schedule an Assessment
                                         <i
-                                            class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"
+                                            class="fa-solid fa-arrow-right transition-transform group-hover:translate-x-1"
                                         ></i>
                                     </a>
                                 </div>
@@ -567,71 +668,106 @@
             </div>
         </section>
 
-        <section id="technology" class="bg-slate-50 py-32 lg:py-44">
+        <!-- Technology Section -->
+        <section id="technology" class="bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
-                    class="mx-auto mb-24 max-w-2xl text-center"
+                    class="mx-auto mb-20 max-w-2xl text-center"
                     data-aos="fade-up"
                 >
                     <h2
-                        class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                        class="mb-3 text-sm font-bold uppercase tracking-wider text-[#1FA8F0]"
                     >
                         Precision & Comfort
                     </h2>
-                    <h3
-                        class="font-display text-4xl font-bold text-slate-900 lg:text-5xl"
-                    >
+                    <h3 class="text-4xl font-bold text-slate-800 lg:text-5xl">
                         Advanced 3D Smile Technology
                     </h3>
                 </div>
 
-                <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+                <!-- Switched to flex-wrap to perfectly center 5 items (3 on top, 2 on bottom) -->
+                <div class="flex flex-wrap justify-center gap-8">
                     <div
                         v-for="(tech, index) in technologies"
                         :key="index"
-                        class="group flex flex-col justify-between border border-slate-200/60 bg-white p-10 transition-all duration-500 hover:border-blue-900 hover:shadow-xl"
+                        class="group w-full max-w-sm rounded-3xl bg-[#F3F5F7] p-6 text-center transition-all duration-300 hover:-translate-y-2 hover:bg-white hover:shadow-xl hover:shadow-[#0E84D8]/10 sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.35rem)]"
                         data-aos="fade-up"
                         :data-aos-delay="index * 100"
                     >
-                        <div>
-                            <div
-                                class="mb-8 flex h-14 w-14 items-center justify-center bg-slate-50 text-xl text-blue-900 transition-colors duration-500 group-hover:bg-blue-900/5"
-                            >
-                                <i :class="tech.icon"></i>
-                            </div>
-                            <h4 class="mb-4 text-lg font-bold text-slate-900">
-                                {{ tech.title }}
-                            </h4>
-                            <p
-                                class="text-sm font-light leading-relaxed text-slate-500"
-                            >
-                                {{ tech.desc }}
-                            </p>
+                        <!-- Image Container replaces the icon circle -->
+                        <div
+                            class="mb-6 overflow-hidden rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105"
+                        >
+                            <img 
+                                :src="tech.image" 
+                                :alt="tech.title" 
+                                class="w-full h-auto object-cover" 
+                            />
                         </div>
+                        <h4 class="mb-3 text-xl font-bold text-slate-800">
+                            {{ tech.title }}
+                        </h4>
+                        <p
+                            class="text-sm font-medium leading-relaxed text-slate-500"
+                        >
+                            {{ tech.desc }}
+                        </p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="border-y border-slate-100 bg-white py-32 lg:py-44">
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+        <!-- Journey Section -->
+        <section class="relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32">
+            <!-- Half Curvy Gradient Background Layer -->
+            <div
+                class="pointer-events-none absolute inset-x-0 top-0 h-[60%] w-full overflow-hidden"
+            >
+                <svg
+                    class="h-full w-full"
+                    viewBox="0 0 1440 400"
+                    fill="none"
+                    preserveAspectRatio="none"
+                >
+                    <path
+                        d="M0,0 H1440 V260 C1080,380 360,180 0,320 Z"
+                        fill="url(#journey-gradient)"
+                    />
+                    <defs>
+                        <linearGradient
+                            id="journey-gradient"
+                            x1="0%"
+                            y1="0%"
+                            x2="100%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#0A4D80" />
+                            <stop offset="50%" stop-color="#0E84D8" />
+                            <stop offset="100%" stop-color="#062C4E" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
-                    class="mx-auto mb-24 max-w-2xl text-center"
+                    class="mx-auto mb-20 max-w-2xl text-center"
                     data-aos="fade-up"
                 >
                     <h2
-                        class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                        class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
                     >
                         The Process
                     </h2>
-                    <h3 class="font-display text-4xl font-bold text-slate-900">
+                    <h3 class="text-4xl font-bold text-white drop-shadow-sm">
                         Your Journey to a Perfect Smile
                     </h3>
                 </div>
 
                 <div class="relative mx-auto max-w-5xl">
+                    <!-- Connecting Line -->
                     <div
-                        class="absolute left-0 top-12 z-0 hidden h-px w-full bg-slate-200 md:block"
+                        class="absolute left-0 top-10 z-0 hidden h-1 w-full bg-white/20 md:block"
                     ></div>
 
                     <div
@@ -640,20 +776,20 @@
                         <div
                             v-for="(step, index) in journeySteps"
                             :key="index"
-                            class="group text-center"
+                            class="group rounded-2xl bg-white p-6 text-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
                             data-aos="fade-up"
                             :data-aos-delay="index * 150"
                         >
                             <div
-                                class="bg-linear-to-b relative mx-auto mb-6 flex h-24 w-24 items-center justify-center border border-slate-200 bg-white from-white to-slate-50/50 text-sm font-bold text-blue-900 shadow-sm transition-colors duration-500 group-hover:border-blue-900"
+                                class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-[#0A4D80] to-[#1FA8F0] text-2xl font-bold text-white shadow-lg shadow-[#0E84D8]/30 transition-transform duration-500 group-hover:scale-110"
                             >
-                                0{{ index + 1 }}
+                                {{ index + 1 }}
                             </div>
-                            <h4 class="mb-3 text-base font-bold text-slate-900">
+                            <h4 class="mb-3 text-lg font-bold text-slate-800">
                                 {{ step.title }}
                             </h4>
                             <p
-                                class="mx-auto max-w-xs text-xs font-light leading-relaxed text-slate-400"
+                                class="mx-auto max-w-xs text-sm font-medium leading-relaxed text-slate-500"
                             >
                                 {{ step.desc }}
                             </p>
@@ -663,25 +799,24 @@
             </div>
         </section>
 
+        <!-- Testimonials -->
         <section
             id="testimonials"
-            class="overflow-hidden border-b border-slate-100 bg-slate-50 py-32 lg:py-44"
+            class="overflow-hidden bg-white py-24 lg:py-32"
         >
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div class="mx-auto mb-40 max-w-2xl text-center">
-                    <h2
-                        class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
-                    >
-                        Verified Experiences
-                    </h2>
-                    <h3 class="font-display text-4xl font-bold text-slate-900">
+                <div class="mx-auto mb-20 max-w-2xl text-center">
+                    <i
+                        class="fa-solid fa-quote-left mb-6 text-5xl text-[#58C8F4]/30"
+                    ></i>
+                    <h3 class="text-4xl font-bold text-slate-800">
                         Patient Endorsements
                     </h3>
                 </div>
 
                 <div class="relative mx-auto max-w-4xl px-4">
                     <div
-                        class="relative flex h-64 items-center justify-center sm:h-52 md:h-44"
+                        class="relative flex h-80 items-center justify-center sm:h-64 md:h-52"
                     >
                         <div
                             v-for="(testimonial, index) in testimonials"
@@ -690,36 +825,36 @@
                             class="absolute inset-x-0 text-center transition-all duration-700"
                         >
                             <p
-                                class="font-display mx-auto mb-6 max-w-3xl text-xl italic leading-relaxed text-slate-800 sm:text-2xl"
+                                class="mx-auto mb-8 max-w-3xl text-xl font-medium italic leading-relaxed text-slate-700 sm:text-2xl"
                             >
                                 "{{ testimonial.quote }}"
                             </p>
                             <div class="flex items-center justify-center gap-3">
                                 <span
-                                    class="text-sm font-bold text-slate-900"
+                                    class="text-base font-bold text-slate-800"
                                     >{{ testimonial.name }}</span
                                 >
                                 <span
-                                    class="h-1 w-1 rounded-full bg-slate-300"
+                                    class="h-1.5 w-1.5 rounded-full bg-[#0E84D8]"
                                 ></span>
                                 <span
-                                    class="text-xs font-semibold uppercase tracking-wider text-blue-900"
+                                    class="text-sm font-bold text-[#1FA8F0]"
                                     >{{ testimonial.treatment }}</span
                                 >
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-40 flex justify-center gap-3">
+                    <div class="mt-16 flex justify-center gap-3">
                         <button
                             v-for="(_, index) in testimonials"
                             :key="index"
                             @click="setSlide(index)"
                             :class="[
-                                'h-2 w-2 rounded-full transition-all duration-300 focus:outline-none',
+                                'h-3 w-3 rounded-full transition-all duration-300 focus:outline-none',
                                 currentIndex === index
-                                    ? 'w-6 bg-blue-900'
-                                    : 'bg-slate-300 hover:bg-slate-400',
+                                    ? 'w-8 bg-[#0E84D8]'
+                                    : 'bg-slate-200 hover:bg-[#1FA8F0]',
                             ]"
                             :aria-label="`Maps to slide ${index + 1}`"
                         ></button>
@@ -728,106 +863,210 @@
             </div>
         </section>
 
-        <section id="experience" class="bg-white py-32 lg:py-44">
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div class="mb-20 grid items-center gap-16 lg:grid-cols-12">
+        <!-- Experience / Mascot Section -->
+        <section
+            id="experience"
+            class="aurora-container relative overflow-hidden bg-[#0A4D80] py-24 lg:py-32"
+        >
+            <!-- Aurora Wave Layers (Brand Palette Matrix) -->
+            <div class="aurora-wave-1"></div>
+            <div class="aurora-wave-2"></div>
+            <div class="aurora-wave-3"></div>
+
+            <!-- Dynamic Film Grain / Noise Overlay (Matches Image 1 Texture) -->
+            <div
+                class="pointer-events-none absolute inset-0 z-10 opacity-30"
+            ></div>
+
+            <div class="relative z-20 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+                <!-- Mascot Hero Area -->
+                <div class="mb-16 grid items-center gap-12 lg:grid-cols-12">
                     <div class="lg:col-span-6">
                         <h2
-                            class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
                         >
-                            Exclusivity in Practice
+                            Warm & Welcoming
                         </h2>
                         <h3
-                            class="font-display text-4xl font-bold leading-tight text-slate-900 lg:text-5xl"
+                            class="mb-6 text-4xl font-bold leading-tight text-white lg:text-5xl"
                         >
                             The Practice Experience
                         </h3>
-                    </div>
-                    <div class="lg:col-span-6 lg:pl-10">
-                        <p class="font-light leading-relaxed text-slate-500">
+                        <p
+                            class="text-lg font-medium leading-relaxed text-white/90"
+                        >
                             We welcome patients into premium spaces optimized
-                            for tranquility and medical clinical excellence.
-                            From digital configuration suites to curated patient
-                            comfort lounges, your journey represents upscale
-                            orthodontic care.
+                            for tranquility, comfort, and clinical excellence.
+                            And keep an eye out for our therapy puppy dog
+                            <strong class="font-bold text-white">Bailey</strong
+                            >, our friendly clinic mascot, who brings extra
+                            warmth and playfulness to the Bright Smiles
+                            experience!
+                        </p>
+                    </div>
+
+                    <!-- Mascot Hero Image -->
+                    <div class="flex items-center justify-center lg:col-span-6">
+                        <img
+                            src="/images/bailey/bailey.png"
+                            alt="Bailey the Mascot"
+                            class="max-h-[700px] w-auto object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.4)] transition-transform duration-700 hover:scale-105"
+                        />
+                    </div>
+                </div>
+
+                <!-- Existing Practice Areas -->
+                <div class="mb-20 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        class="group relative h-80 overflow-hidden bg-white shadow-xl rounded-xl"
+                    >
+                        <img
+                            src="/images/consultation/consul1.jpg"
+                            onerror="
+                                this.onerror = null;
+                                this.src =
+                                    'https://images.unsplash.com/photo-1629909615184-74f495363b67?auto=format&fit=crop&w=800&q=80';
+                            "
+                            alt="Consultation Suites"
+                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                        <div
+                            class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"
+                        ></div>
+                        <p
+                            class="absolute bottom-6 left-6 text-lg font-bold text-white"
+                        >
+                            Consultation Area
+                        </p>
+                    </div>
+                    <div
+                        class="group relative h-80 overflow-hidden bg-white shadow-xl rounded-xl"
+                    >
+                        <img
+                            src="/images/kids_area/waiting1.png"
+                            onerror="
+                                this.onerror = null;
+                                this.src =
+                                    'https://images.unsplash.com/photo-1519340333755-56e9c1d04579?auto=format&fit=crop&w=800&q=80';
+                            "
+                            alt="Kids Area"
+                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                        <div
+                            class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"
+                        ></div>
+                        <p
+                            class="absolute bottom-6 left-6 text-lg font-bold text-white"
+                        >
+                            Kid-Friendly Zones
+                        </p>
+                    </div>
+                    <div
+                        class="group relative h-80 overflow-hidden bg-white shadow-xl sm:col-span-2 lg:col-span-1 rounded-xl"
+                    >
+                        <img
+                            src="/images/reception/rec2.jpg"
+                            onerror="
+                                this.onerror = null;
+                                this.src =
+                                    'https://images.unsplash.com/photo-1596541223130-5d564415f914?auto=format&fit=crop&w=800&q=80';
+                            "
+                            alt="Reception Area"
+                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                        <div
+                            class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"
+                        ></div>
+                        <p
+                            class="absolute bottom-6 left-6 text-lg font-bold text-white"
+                        >
+                            Reception & Lounge
                         </p>
                     </div>
                 </div>
 
-                <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    <div
-                        class="group relative h-80 overflow-hidden bg-slate-100 shadow-sm"
-                    >
-                        <img
-                            src="/images/consultation/consul1.jpg"
-                            alt="Bright Smiles Premium Treatment and Consultation Suites"
-                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                        <div
-                            class="bg-linear-to-t absolute inset-0 flex items-end from-slate-950/60 via-transparent to-transparent p-8 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                        >
-                            <p
-                                class="text-sm font-bold uppercase tracking-widest text-white"
-                            >
-                                Consultation Area
-                            </p>
-                        </div>
+                <!-- Bailey's Gallery Section -->
+                <div class="border-t border-white/20 pt-16">
+                    <div class="mb-10 text-center">
+                        <h2 class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]">
+                            Meet the Star
+                        </h2>
+                        <h3 class="text-3xl font-bold text-white sm:text-4xl">
+                            Adventures with Bailey
+                        </h3>
                     </div>
-                    <div
-                        class="group relative h-80 overflow-hidden bg-slate-100 shadow-sm"
-                    >
-                        <img
-                            src="/images/kids_area/waiting1.png"
-                            alt="Advanced 3D Imaging and Clinical Scanning Infrastructure"
-                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                        <div
-                            class="bg-linear-to-t absolute inset-0 flex items-end from-slate-950/60 via-transparent to-transparent p-8 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                        >
-                            <p
-                                class="text-sm font-bold uppercase tracking-widest text-white"
-                            >
-                                Patient waiting room & kids area
-                            </p>
-                        </div>
-                    </div>
-                    <div
-                        class="group relative h-80 overflow-hidden bg-slate-100 shadow-sm sm:col-span-2 lg:col-span-1"
-                    >
-                        <img
-                            src="/images/reception/rec2.jpg"
-                            alt="Bright Smiles Orthodontics Architectural Lounge and Coffee Zone"
-                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                        <div
-                            class="bg-linear-to-t absolute inset-0 flex items-end from-slate-950/60 via-transparent to-transparent p-8 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                        >
-                            <p
-                                class="text-sm font-bold uppercase tracking-widest text-white"
-                            >
-                                Reception Area
-                            </p>
+
+                    <!-- Mosaically-style Animated Grid -->
+                    <div class="relative overflow-hidden rounded-[2.5rem] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] h-[500px] sm:h-[600px] lg:h-[700px]">
+                        <!-- Slow Panning Container -->
+                        <div class="animate-mosaic-pan absolute inset-0 grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-3 gap-2 p-2 w-full h-full">
+                            
+                            <!-- Tile 1 (Large Feature) -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-2 row-span-2" data-aos="zoom-in" data-aos-delay="0" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey7.jpeg" alt="Bailey 1" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 2 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="100" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey2.jpeg" alt="Bailey 2" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 3 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="200" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey3.jpeg" alt="Bailey 3" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 4 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="300" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey9.jpeg" alt="Bailey 4" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 5 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="400" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey1.jpeg" alt="Bailey 5" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 6 (Wide Feature) -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-2 row-span-1" data-aos="zoom-in" data-aos-delay="500" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey5.jpeg" alt="Bailey 6" class="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 7 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="600" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey6.jpeg" alt="Bailey 7" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
+
+                            <!-- Tile 8 -->
+                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="700" data-aos-duration="1000">
+                                <img src="/images/bailey/bailey8.jpeg" alt="Bailey 8" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section
-            id="locations"
-            class="border-t border-slate-100 bg-slate-50 py-32 lg:py-44"
-        >
+        <!-- Locations -->
+        <section id="locations" class="bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
-                    class="mx-auto mb-24 max-w-2xl text-center"
+                    class="mx-auto mb-20 max-w-2xl text-center"
                     data-aos="fade-up"
                 >
                     <h2
-                        class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                        class="mb-3 text-sm font-bold uppercase tracking-wider text-[#1FA8F0]"
                     >
                         Our Clinics
                     </h2>
-                    <h3 class="font-display text-4xl font-bold text-slate-900">
+                    <h3 class="text-4xl font-bold text-slate-800">
                         Convenient Australian Locations
                     </h3>
                 </div>
@@ -842,29 +1081,27 @@
                             :key="clinic.id"
                             @click="activeClinicId = clinic.id"
                             :class="[
-                                'group w-full rounded-none border p-8 text-left transition-all duration-300',
+                                'group w-full rounded-2xl border-2 p-8 text-left transition-all duration-300',
                                 activeClinicId === clinic.id
-                                    ? 'border-blue-900 bg-white shadow-xl'
-                                    : 'border-slate-200 bg-white/60 hover:border-slate-300 hover:bg-white',
+                                    ? 'border-[#0E84D8] bg-[#F3F5F7] shadow-lg'
+                                    : 'border-slate-100 bg-white hover:border-[#1FA8F0] hover:bg-[#F3F5F7]',
                             ]"
                         >
                             <div class="mb-3 flex items-center justify-between">
-                                <h4
-                                    class="font-display text-xl font-bold text-slate-900"
-                                >
+                                <h4 class="text-xl font-bold text-slate-800">
                                     {{ clinic.name }}
                                 </h4>
                                 <i
                                     :class="[
-                                        'fa-solid fa-arrow-right text-xs transition-transform',
+                                        'fa-solid fa-arrow-right transition-transform',
                                         activeClinicId === clinic.id
-                                            ? 'translate-x-1 text-blue-900'
-                                            : 'text-slate-400 group-hover:translate-x-1',
+                                            ? 'translate-x-1 text-[#0E84D8]'
+                                            : 'text-slate-300 group-hover:translate-x-1 group-hover:text-[#1FA8F0]',
                                     ]"
                                 ></i>
                             </div>
                             <p
-                                class="line-clamp-2 text-xs font-light leading-relaxed text-slate-500"
+                                class="text-sm font-medium leading-relaxed text-slate-500"
                             >
                                 {{ clinic.address }}
                             </p>
@@ -872,7 +1109,7 @@
                     </div>
 
                     <div
-                        class="border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-8"
+                        class="rounded-3xl border border-slate-100 bg-white p-6 shadow-xl lg:col-span-8"
                         data-aos="fade-left"
                     >
                         <transition name="fade" mode="out-in">
@@ -882,12 +1119,12 @@
                                 >
                                     <div>
                                         <h4
-                                            class="font-display mb-2 text-2xl font-bold text-slate-900"
+                                            class="mb-2 text-2xl font-bold text-slate-800"
                                         >
                                             {{ activeClinic.name }} Clinic
                                         </h4>
                                         <p
-                                            class="text-sm font-light text-slate-500"
+                                            class="text-base font-medium text-slate-500"
                                         >
                                             {{ activeClinic.address }}
                                         </p>
@@ -896,32 +1133,25 @@
                                         :href="activeClinic.directionsUrl"
                                         target="_blank"
                                         rel="noopener"
-                                        class="flex shrink-0 items-center gap-2 bg-slate-900 px-6 py-4 text-xs font-bold uppercase tracking-widest text-white shadow-sm transition-colors duration-300 hover:bg-blue-900"
+                                        class="flex shrink-0 items-center gap-2 rounded-full bg-[#0E84D8] px-8 py-3.5 text-sm font-bold text-white shadow-md transition-colors duration-300 hover:bg-[#1FA8F0]"
                                     >
-                                        <i
-                                            class="fa-solid fa-route text-xs"
-                                        ></i>
+                                        <i class="fa-solid fa-route"></i>
                                         Get Directions
                                     </a>
                                 </div>
 
                                 <div
-                                    class="h-112.5 lg:h-140 relative overflow-hidden lg:col-span-3"
-                                    data-aos="fade-left"
-                                    data-aos-duration="1000"
-                                    data-aos-delay="200"
+                                    class="relative h-[300px] overflow-hidden rounded-2xl lg:h-[450px]"
                                 >
-                                    <transition name="fade-map" mode="out-in">
-                                        <iframe
-                                            :key="activeClinic.id"
-                                            :src="activeClinic.mapEmbedUrl"
-                                            class="h-full w-full rounded-3xl border-0 bg-slate-200 shadow-xl"
-                                            :allowfullscreen="true"
-                                            loading="lazy"
-                                            referrerpolicy="no-referrer-when-downgrade"
-                                            title="Google Maps Location View Layout"
-                                        ></iframe>
-                                    </transition>
+                                    <iframe
+                                        :key="activeClinic.id"
+                                        :src="activeClinic.mapEmbedUrl"
+                                        class="h-full w-full border-0 bg-slate-100"
+                                        :allowfullscreen="true"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"
+                                        title="Google Maps Location"
+                                    ></iframe>
                                 </div>
                             </div>
                         </transition>
@@ -930,14 +1160,11 @@
             </div>
         </section>
 
+        <!-- Careers Section -->
         <section
             id="careers"
-            class="relative overflow-hidden bg-slate-900 py-32 text-white"
+            class="relative overflow-hidden bg-gradient-to-br from-[#1FA8F0] to-[#0E84D8] py-24 text-white lg:py-32"
         >
-            <div
-                class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--tw-gradient-stops))] from-blue-400 via-transparent to-transparent opacity-10"
-            ></div>
-
             <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
                     class="grid items-center gap-16 lg:grid-cols-12"
@@ -945,17 +1172,15 @@
                 >
                     <div class="lg:col-span-6">
                         <h2
-                            class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-400"
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#F3F5F7]"
                         >
                             Careers
                         </h2>
-                        <h3
-                            class="font-display mb-8 text-4xl font-bold lg:text-5xl"
-                        >
+                        <h3 class="mb-8 text-4xl font-bold lg:text-5xl">
                             Join Our Growing Team
                         </h3>
                         <p
-                            class="mb-10 max-w-lg text-base font-light leading-relaxed text-slate-400"
+                            class="mb-10 max-w-lg text-lg font-medium leading-relaxed text-white/90"
                         >
                             We are continually seeking passionate, meticulous
                             dental professionals to join our practice suites.
@@ -963,24 +1188,24 @@
                             digital orthodontic ecosystem.
                         </p>
                         <div
-                            class="space-y-4 text-sm font-light text-slate-300"
+                            class="space-y-4 text-base font-medium text-white/90"
                         >
                             <p class="flex items-center gap-3">
                                 <i
-                                    class="fa-solid fa-check text-xs text-blue-400"
+                                    class="fa-solid fa-circle-check text-white"
                                 ></i>
                                 World-class clinical operating space
                             </p>
                             <p class="flex items-center gap-3">
                                 <i
-                                    class="fa-solid fa-check text-xs text-blue-400"
+                                    class="fa-solid fa-circle-check text-white"
                                 ></i>
                                 Continuous precision clinical professional
                                 training
                             </p>
                             <p class="flex items-center gap-3">
                                 <i
-                                    class="fa-solid fa-check text-xs text-blue-400"
+                                    class="fa-solid fa-circle-check text-white"
                                 ></i>
                                 Cutting-edge 3D diagnostic architecture
                             </p>
@@ -988,75 +1213,38 @@
                     </div>
 
                     <div
-                        class="flex flex-col justify-center border border-slate-800 bg-slate-950 p-8 text-center shadow-2xl sm:p-12 lg:col-span-6"
+                        class="flex flex-col justify-center rounded-[2.5rem] bg-white p-10 text-center shadow-2xl sm:p-14 lg:col-span-6"
                     >
-                        <i
-                            class="fa-solid fa-envelope-open-text mb-6 text-4xl text-blue-400"
-                        ></i>
-                        <h4 class="mb-3 text-2xl font-bold">
+                        <div
+                            class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
+                        >
+                            <i
+                                class="fa-solid fa-envelope-open-text text-2xl"
+                            ></i>
+                        </div>
+                        <h4 class="mb-4 text-2xl font-bold text-slate-800">
                             Submit Your Profile
                         </h4>
-                        <p class="mb-8 text-sm font-light text-slate-400">
-                            Email your structural CV and introductory letter
-                            directly to clinical operations.
+                        <p class="mb-8 text-base font-medium text-slate-600">
+                            Email your CV and introductory letter directly to
+                            clinical operations.
                         </p>
                         <a
                             href="mailto:info@brightsmilesortho.com.au"
-                            class="inline-block bg-white px-8 py-4 text-xs font-bold uppercase tracking-widest text-slate-900 shadow-md transition-all duration-300 hover:bg-blue-400 hover:text-white"
+                            class="inline-block rounded-full bg-[#0E84D8] px-8 py-4 text-sm font-bold text-white shadow-md transition-all duration-300 hover:bg-[#1FA8F0]"
                         >
                             info@brightsmilesortho.com.au
                         </a>
-
-                        <div class="my-8 flex w-full items-center opacity-40">
-                            <div class="h-px flex-1 bg-slate-600"></div>
-                            <span
-                                class="px-4 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"
-                                >Social Communication</span
-                            >
-                            <div class="h-px flex-1 bg-slate-600"></div>
-                        </div>
-
-                        <div class="flex items-center justify-center gap-6">
-                            <a
-                                href="https://www.facebook.com/BrightSmilesOrtho"
-                                target="_blank"
-                                class="group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-all duration-300 hover:-translate-y-1 hover:bg-blue-600"
-                                aria-label="Facebook"
-                            >
-                                <i
-                                    class="fa-brands fa-facebook-f text-base text-slate-400 group-hover:text-white"
-                                ></i>
-                            </a>
-                            <a
-                                href="https://www.instagram.com/brightsmilesorthodontics"
-                                target="_blank"
-                                class="group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-all duration-300 hover:-translate-y-1 hover:bg-pink-600"
-                                aria-label="Instagram"
-                            >
-                                <i
-                                    class="fa-brands fa-instagram text-base text-slate-400 group-hover:text-white"
-                                ></i>
-                            </a>
-                            <a
-                                href="https://www.threads.com/@brightsmilesorthodontics"
-                                target="_blank"
-                                class="group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-all duration-300 hover:-translate-y-1 hover:bg-black hover:text-slate-950"
-                                aria-label="Threads"
-                            >
-                                <i
-                                    class="fa-brands fa-threads text-base text-slate-400 group-hover:text-white"
-                                ></i>
-                            </a>
-                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section id="faq" class="bg-slate-50 py-32 lg:py-44">
+        <!-- FAQ -->
+        <section id="faq" class="bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-3xl px-6 sm:px-8 lg:px-12">
-                <div class="mb-20 text-center">
-                    <h3 class="font-display text-4xl font-bold text-slate-900">
+                <div class="mb-16 text-center">
+                    <h3 class="text-4xl font-bold text-slate-800">
                         Frequently Asked Questions
                     </h3>
                 </div>
@@ -1065,29 +1253,27 @@
                     <div
                         v-for="(faq, index) in faqs"
                         :key="index"
-                        class="shadow-xs border border-slate-200/60 bg-white"
+                        class="overflow-hidden rounded-2xl border border-slate-100 bg-[#F3F5F7] transition-all duration-300 hover:border-[#1FA8F0]/30"
                     >
                         <button
                             @click="toggleFaq(index)"
                             class="group flex w-full items-center justify-between px-8 py-6 text-left focus:outline-none"
                         >
                             <span
-                                class="text-base font-bold text-slate-900 transition-colors duration-300 group-hover:text-blue-900 sm:text-lg"
+                                class="text-lg font-bold text-slate-800 transition-colors duration-300 group-hover:text-[#0E84D8]"
                                 >{{ faq.question }}</span
                             >
                             <i
                                 :class="[
-                                    'fa-solid fa-plus text-xs text-blue-900 transition-transform duration-500',
-                                    activeFaq === index
-                                        ? 'rotate-45 text-slate-400'
-                                        : '',
+                                    'fa-solid fa-chevron-down text-[#1FA8F0] transition-transform duration-500',
+                                    activeFaq === index ? 'rotate-180' : '',
                                 ]"
                             ></i>
                         </button>
                         <transition name="accordion">
                             <div
                                 v-show="activeFaq === index"
-                                class="px-8 pb-6 text-sm font-light leading-relaxed text-slate-500"
+                                class="px-8 pb-6 text-base font-medium leading-relaxed text-slate-600"
                             >
                                 {{ faq.answer }}
                             </div>
@@ -1097,49 +1283,76 @@
             </div>
         </section>
 
-        <!-- UPDATED BOOKING SECTION WITH SCREENSHOT LAYOUT & EMAILJS INTEGRATION -->
+        <!-- Booking Section -->
         <section
             id="booking"
-            class="border-t border-slate-100 bg-white py-32 lg:py-44"
+            class="relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32"
         >
-            <div class="mx-auto max-w-4xl px-6 sm:px-8 lg:px-12">
-                <div
-                    class="shadow-xs border border-slate-200/60 bg-slate-50 p-8 sm:p-16"
+            <!-- Half Diagonal Curvy Background Layer (Mascot Section Palette) -->
+            <div
+                class="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-hidden opacity-90"
+            >
+                <svg
+                    class="h-full w-full"
+                    viewBox="0 0 1440 800"
+                    fill="none"
+                    preserveAspectRatio="none"
                 >
-                    <div class="mx-auto mb-16 max-w-xl text-center">
+                    <path
+                        d="M0,0 H1440 V200 C1000,700 400,200 0,800 Z"
+                        fill="url(#booking-diagonal-gradient)"
+                    />
+                    <defs>
+                        <linearGradient
+                            id="booking-diagonal-gradient"
+                            x1="0%"
+                            y1="0%"
+                            x2="100%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#0A4D80" />
+                            <stop offset="50%" stop-color="#0E84D8" />
+                            <stop offset="100%" stop-color="#58C8F4" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <!-- Added relative and z-10 so the form sits above the background curve -->
+            <div class="relative z-10 mx-auto max-w-4xl px-6 sm:px-8 lg:px-12">
+                <div
+                    class="rounded-[2.5rem] bg-white p-10 shadow-xl shadow-slate-200/50 sm:p-16"
+                >
+                    <div class="mx-auto mb-12 max-w-xl text-center">
                         <h2
-                            class="mb-4 text-xs font-bold uppercase tracking-widest text-blue-900"
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#1FA8F0]"
                         >
                             Take the first step
                         </h2>
-                        <h3
-                            class="font-display mb-4 text-4xl font-bold text-slate-900"
-                        >
-                            Bright Smiles Online Form
+                        <h3 class="mb-4 text-4xl font-bold text-slate-800">
+                            Start Your Journey
                         </h3>
-                        <p
-                            class="text-sm font-light leading-relaxed text-slate-500"
-                        >
-                            Please complete the form below.
+                        <p class="text-base font-medium text-slate-600">
+                            Please complete the form below to register.
                         </p>
                     </div>
 
-                    <div v-if="isBookingSubmitted" class="py-16 text-center">
+                    <div v-if="isBookingSubmitted" class="py-12 text-center">
                         <i
-                            class="fa-solid fa-circle-check mb-6 text-5xl text-blue-900"
+                            class="fa-solid fa-circle-check mb-6 text-6xl text-[#0E84D8]"
                         ></i>
-                        <h3 class="mb-2 text-2xl font-bold text-slate-900">
+                        <h3 class="mb-3 text-2xl font-bold text-slate-800">
                             Registration Complete
                         </h3>
-                        <p class="mb-8 text-sm font-light text-slate-500">
-                            Our master treatment coordinator will communicate
-                            scheduling arrangements shortly.
+                        <p class="mb-8 text-base font-medium text-slate-600">
+                            Our team will be in touch shortly to arrange your
+                            appointment.
                         </p>
                         <button
                             @click="resetBooking"
-                            class="border-b border-blue-900 pb-1 text-xs font-bold uppercase tracking-widest text-blue-900 hover:text-slate-900"
+                            class="rounded-full bg-[#F3F5F7] px-6 py-3 text-sm font-bold text-[#0E84D8] hover:bg-slate-200"
                         >
-                            Submit Alternative Request
+                            Submit Another Request
                         </button>
                     </div>
 
@@ -1147,15 +1360,15 @@
                         v-else
                         ref="formRef"
                         @submit.prevent="submitBooking"
-                        class="space-y-6"
+                        class="space-y-5"
                     >
                         <div>
                             <input
                                 name="fullName"
                                 v-model="formData.fullName"
                                 type="text"
-                                placeholder="*First & Last Name"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light outline-none transition-colors focus:border-slate-400"
+                                placeholder="* First & Last Name"
+                                class="w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium text-slate-800 outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                                 required
                             />
                         </div>
@@ -1165,8 +1378,8 @@
                                 name="email"
                                 v-model="formData.email"
                                 type="email"
-                                placeholder="*Email Address"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light outline-none transition-colors focus:border-slate-400"
+                                placeholder="* Email Address"
+                                class="w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium text-slate-800 outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                                 required
                             />
                         </div>
@@ -1176,8 +1389,8 @@
                                 name="phone"
                                 v-model="formData.phone"
                                 type="tel"
-                                placeholder="*Mobile phone number"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light outline-none transition-colors focus:border-slate-400"
+                                placeholder="* Mobile Phone Number"
+                                class="w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium text-slate-800 outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                                 required
                             />
                         </div>
@@ -1186,11 +1399,11 @@
                             <select
                                 name="location"
                                 v-model="formData.location"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light text-slate-600 outline-none transition-colors focus:border-slate-400"
+                                class="w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium text-slate-600 outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                                 required
                             >
                                 <option value="" disabled selected>
-                                    - *LOCATION REGION -
+                                    - * Select Location -
                                 </option>
                                 <option value="PERTH">PERTH</option>
                                 <option value="PILBARA">PILBARA</option>
@@ -1201,13 +1414,6 @@
                                     GOLDFIELDS ESPERANCE
                                 </option>
                                 <option value="PEEL">PEEL</option>
-                                <option value="WHEATBELT">WHEATBELT</option>
-                                <option value="MIDWEST">MIDWEST</option>
-                                <option value="KIMBERLEY">KIMBERLEY</option>
-                                <option value="GREAT SOUTHERN">
-                                    GREAT SOUTHERN
-                                </option>
-                                <option value="GASCOYNE">GASCOYNE</option>
                                 <option value="OTHER">OTHER</option>
                             </select>
                         </div>
@@ -1216,25 +1422,19 @@
                             <select
                                 name="reason"
                                 v-model="formData.reason"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light text-slate-600 outline-none transition-colors focus:border-slate-400"
+                                class="w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium text-slate-600 outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                             >
                                 <option value="" disabled selected>
                                     - Why do you want to fix your teeth? -
                                 </option>
-                                <option
-                                    value="I'm embarrassed to show my teeth or smile for photos"
-                                >
-                                    I'm embarrassed to show my teeth or smile
-                                    for photos
+                                <option value="Embarrassed to smile">
+                                    I'm embarrassed to show my teeth
                                 </option>
-                                <option
-                                    value="I need to look my best for a special event coming up!"
-                                >
+                                <option value="Special event">
                                     I need to look my best for a special event
-                                    coming up!
                                 </option>
                                 <option value="Other">
-                                    *Click here to add your own
+                                    * Click here to add your own
                                 </option>
                             </select>
 
@@ -1244,33 +1444,9 @@
                                 v-model="formData.customReason"
                                 type="text"
                                 placeholder="Please specify your reason..."
-                                class="mt-3 w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light outline-none transition-colors focus:border-slate-400"
+                                class="mt-4 w-full rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                                 required
                             />
-                        </div>
-
-                        <div>
-                            <select
-                                name="hasPhotos"
-                                v-model="formData.hasPhotos"
-                                class="w-full rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light text-slate-600 outline-none transition-colors focus:border-slate-400"
-                                required
-                            >
-                                <option value="" disabled selected>
-                                    - *Have photos & files you wish to upload? -
-                                </option>
-                                <option
-                                    value="Yes (Required for Free Consultation)"
-                                >
-                                    Yes (Required for Free Consultation)
-                                </option>
-                                <option
-                                    value="Maybe later (Our team will contact you for more details)"
-                                >
-                                    Maybe later (Our team will contact you for
-                                    more details)
-                                </option>
-                            </select>
                         </div>
 
                         <div>
@@ -1278,20 +1454,20 @@
                                 name="message"
                                 v-model="formData.message"
                                 rows="4"
-                                placeholder="Do you have any questions or somebody you'd like to thank for the referral?"
-                                class="w-full resize-none rounded-none border border-slate-200 bg-white px-5 py-4 text-sm font-light outline-none transition-colors focus:border-slate-400"
+                                placeholder="Any questions or extra details?"
+                                class="w-full resize-none rounded-2xl border border-slate-200 bg-[#F3F5F7] px-6 py-4 text-base font-medium outline-none transition-all focus:border-[#0E84D8] focus:bg-white focus:ring-2 focus:ring-[#0E84D8]/20"
                             ></textarea>
                         </div>
 
                         <button
                             type="submit"
                             :disabled="isSubmitting"
-                            class="w-full bg-slate-900 py-5 text-xs font-bold uppercase tracking-widest text-white shadow-sm transition-colors duration-300 hover:bg-blue-900 disabled:opacity-50"
+                            class="mt-4 w-full rounded-full bg-[#0E84D8] py-5 text-sm font-bold text-white shadow-lg shadow-[#0E84D8]/20 transition-colors duration-300 hover:bg-[#1FA8F0] disabled:opacity-50"
                         >
                             {{
                                 isSubmitting
                                     ? 'Processing...'
-                                    : 'Submit to complete your registration!'
+                                    : 'Submit Registration'
                             }}
                         </button>
                     </form>
@@ -1299,124 +1475,119 @@
             </div>
         </section>
 
+        <!-- Footer -->
         <footer
-            class="border-t border-slate-900 bg-slate-950 py-20 text-xs tracking-wide text-slate-500"
+            class="aurora-container relative overflow-hidden bg-[#0A4D80] py-16 text-sm text-white/80"
         >
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+            <!-- Aurora Wave Layers (Brand Palette Matrix) -->
+            <div class="aurora-wave-1"></div>
+            <div class="aurora-wave-2"></div>
+            <div class="aurora-wave-3"></div>
+
+            <div class="relative z-20 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div class="mb-16 grid grid-cols-1 gap-12 md:grid-cols-12">
                     <div class="md:col-span-5">
                         <img
-                            src="/images/BrightSmiles2.png"
+                            src="/images/BrightSmiles.png"
                             onerror="
                                 this.onerror = null;
                                 this.src =
-                                    'https://placehold.co/200x60/020617/ffffff?text=Bright+Smiles';
+                                    'https://placehold.co/300x80/000000/ffffff?text=Bright+Smiles&font=Montserrat';
                             "
-                            alt="Bright Smiles Ortho Corporate Identity"
-                            class="mb-6 h-7 object-contain opacity-90"
+                            alt="Bright Smiles Orthodontics"
+                            class="mb-6 h-10 object-contain brightness-0 invert"
                         />
                         <p
-                            class="mb-8 max-w-sm font-light leading-relaxed text-slate-400"
+                            class="mb-8 max-w-sm font-medium leading-relaxed text-white/80"
                         >
-                            A specialist orthodontic group delivering elite
-                            patient outcomes through state-of-the-art diagnostic
-                            ecosystems and tailored architecture.
+                            A friendly, specialist orthodontic group delivering
+                            elite patient outcomes through state-of-the-art
+                            digital design.
                         </p>
-                        <div class="flex space-x-5">
+                        <div class="flex space-x-4">
                             <a
                                 href="https://www.instagram.com/brightsmilesorthodontics"
                                 target="_blank"
-                                class="text-base text-slate-600 transition-colors duration-300 hover:text-white"
-                                aria-label="Instagram Profile Link"
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg text-white transition-colors duration-300 hover:bg-white hover:text-[#0E84D8]"
+                                aria-label="Instagram"
                                 ><i class="fa-brands fa-instagram"></i
                             ></a>
                             <a
                                 href="https://www.facebook.com/BrightSmilesOrtho"
                                 target="_blank"
-                                class="text-base text-slate-600 transition-colors duration-300 hover:text-white"
-                                aria-label="Facebook Profile Link"
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg text-white transition-colors duration-300 hover:bg-white hover:text-[#0E84D8]"
+                                aria-label="Facebook"
                                 ><i class="fa-brands fa-facebook-f"></i
-                            ></a>
-                            <a
-                                href="https://www.threads.com/@brightsmilesorthodontics"
-                                target="_blank"
-                                class="text-base text-slate-600 transition-colors duration-300 hover:text-white"
-                                aria-label="Threads Profile Link"
-                                ><i class="fa-brands fa-threads"></i
                             ></a>
                         </div>
                     </div>
                     <div class="md:col-span-3 md:col-start-7">
-                        <h4
-                            class="mb-6 text-[10px] font-bold uppercase tracking-widest text-white"
-                        >
+                        <h4 class="mb-6 text-sm font-bold text-white">
                             Navigation
                         </h4>
-                        <ul class="space-y-4 font-medium">
+                        <ul class="space-y-3 font-medium">
                             <li>
                                 <a
                                     href="#about"
-                                    class="transition-colors duration-300 hover:text-white"
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Dr Ben Tai</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#transformations"
-                                    class="transition-colors duration-300 hover:text-white"
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Clinical Results</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#technology"
-                                    class="transition-colors duration-300 hover:text-white"
-                                    >Advanced Systems</a
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
+                                    >Technology</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#locations"
-                                    class="transition-colors duration-300 hover:text-white"
-                                    >Practice Locations</a
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
+                                    >Locations</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#careers"
-                                    class="transition-colors duration-300 hover:text-white"
-                                    >Clinical Careers</a
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
+                                    >Careers</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#faq"
-                                    class="transition-colors duration-300 hover:text-white"
-                                    >FAQ Information</a
+                                    class="transition-colors duration-300 hover:text-[#58C8F4]"
+                                    >FAQ</a
                                 >
                             </li>
                         </ul>
                     </div>
                     <div class="md:col-span-3">
-                        <h4
-                            class="mb-6 text-[10px] font-bold uppercase tracking-widest text-white"
-                        >
-                            Central Headquarters
+                        <h4 class="mb-6 text-sm font-bold text-white">
+                            Central Clinic
                         </h4>
-                        <ul class="space-y-4 font-light text-slate-400">
+                        <ul class="space-y-4 font-medium">
                             <li class="flex items-start gap-3">
                                 <i
-                                    class="fa-solid fa-location-dot mt-0.5 text-blue-500"
+                                    class="fa-solid fa-location-dot mt-1 text-[#58C8F4]"
                                 ></i>
-                                22B Stirling St, Bunbury WA 6230
+                                22 Stirling St, Bunbury WA 6230, Australia
                             </li>
                             <li class="flex items-center gap-3">
-                                <i class="fa-solid fa-phone text-blue-500"></i>
-                                (08) 9721 6888
+                                <i class="fa-solid fa-phone text-[#58C8F4]"></i>
+                                +61 8 9721 6888
                             </li>
                             <li class="flex items-center gap-3">
                                 <i
-                                    class="fa-solid fa-envelope text-blue-500"
+                                    class="fa-solid fa-envelope text-[#58C8F4]"
                                 ></i>
                                 info@brightsmilesortho.com.au
                             </li>
@@ -1424,28 +1595,75 @@
                     </div>
                 </div>
                 <div
-                    class="mt-16 flex flex-col items-center justify-between gap-4 border-t border-slate-900 pt-8 font-light text-slate-600 sm:flex-row"
+                    class="flex flex-col items-center justify-between gap-4 border-t border-white/20 pt-8 font-medium text-white/70 sm:flex-row"
                 >
                     <p>
-                        © 2026 Bright Smiles Orthodontic Service. All rights
-                        reserved.
+                        © 2026 Bright Smiles Orthodontics. All rights reserved.
                     </p>
                     <div class="flex gap-6">
                         <a
                             href="#"
-                            class="transition-colors duration-300 hover:text-slate-400"
-                            >Privacy Infrastructure</a
+                            class="transition-colors duration-300 hover:text-[#58C8F4]"
+                            >Privacy Policy</a
                         >
                         <a
                             href="#"
-                            class="transition-colors duration-300 hover:text-slate-400"
-                            >Terms of Service Framework</a
+                            class="transition-colors duration-300 hover:text-[#58C8F4]"
+                            >Terms of Service</a
                         >
                     </div>
                 </div>
             </div>
         </footer>
     </div>
+    <!-- Phone Popup Modal -->
+    <transition name="popup-anim">
+        <div
+            v-if="isPhonePopupOpen"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+        >
+            <!-- Click away overlay to close -->
+            <div
+                class="absolute inset-0 cursor-pointer"
+                @click="togglePhonePopup"
+            ></div>
+
+            <!-- Modal Content -->
+            <div
+                class="popup-content relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white p-8 text-center shadow-2xl"
+            >
+                <button
+                    @click="togglePhonePopup"
+                    class="absolute right-6 top-6 text-slate-400 transition-colors hover:text-[#0E84D8]"
+                    aria-label="Close"
+                >
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+
+                <div
+                    class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#F3F5F7] text-2xl text-[#0E84D8]"
+                >
+                    <i class="fa-solid fa-phone-volume"></i>
+                </div>
+
+                <h3 class="mb-2 text-2xl font-bold text-slate-800">
+                    Give Us A Call
+                </h3>
+                <p class="mb-8 text-sm font-medium text-slate-500">
+                    We're here to answer any questions or help you book your
+                    consultation.
+                </p>
+
+                <!-- Direct call link for mobile users -->
+                <a
+                    href="tel:+61897216888"
+                    class="block w-full rounded-full bg-[#0E84D8] py-4 text-lg font-bold tracking-wide text-white shadow-lg shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1FA8F0] hover:shadow-xl hover:shadow-[#1FA8F0]/30"
+                >
+                    +61 8 9721 6888
+                </a>
+            </div>
+        </div>
+    </transition>
 </template>
 
 <script setup lang="ts">
@@ -1455,7 +1673,7 @@ import AOS from 'aos';
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import 'aos/dist/aos.css';
 
-// Hooks Lifecycle Hooks
+// Lifecycle Hooks
 onMounted(async () => {
     AOS.init({
         once: false,
@@ -1469,19 +1687,23 @@ onUnmounted(() => {
     clearInterval(aboutAutoplayInterval);
 });
 
-// 1. Mobile Menu State Engine
+// 1. Mobile Menu State
 const isMobileMenuOpen = ref(false);
+const isPhonePopupOpen = ref(false);
+const togglePhonePopup = () => {
+    isPhonePopupOpen.value = !isPhonePopupOpen.value;
+};
 const toggleMenu = () => (isMobileMenuOpen.value = !isMobileMenuOpen.value);
 
-// 2. Verified Corporate Stat Benchmarks
+// 2. Stats
 const stats = [
-    { number: '20+', label: 'Years Specialized Experience' },
-    { number: '3,500+', label: 'Smiles Artfully Curated' },
-    { number: '4.4★', label: 'Unblemished Google Rating' },
-    { number: '100%', label: 'Cohesive Digital Workflow' },
+    { number: '20+', label: 'Years Experience' },
+    { number: '3,500+', label: 'Smiles Curated' },
+    { number: '4.4★', label: 'Google Rating' },
+    { number: '100%', label: 'Digital Workflow' },
 ];
 
-// 3. Clinical Philosophy Configurations
+// 3. Reasons
 const reasons = [
     {
         title: 'Specialist Orthodontist',
@@ -1509,42 +1731,43 @@ const reasons = [
     },
 ];
 
+// 4. Conditions State
 const conditions = ref([
     {
         id: 1,
         name: 'Dental Crowding',
         description:
-            'Occurs when there is insufficient space within the dental arch for teeth to erupt in proper alignment. This often leads to overlapping or rotated teeth.',
+            'Occurs when there is insufficient space within the dental arch for teeth to erupt in proper alignment.',
         impacts: [
-            'Increases difficulty in maintaining adequate oral hygiene.',
-            'Higher risk of localized periodontal issues.',
-            'Uneven wear patterns on enamel surfaces.',
+            'Increases difficulty in maintaining oral hygiene',
+            'Higher risk of localized periodontal issues',
+            'Uneven wear patterns on enamel surfaces',
         ],
-        image: '/images/conditions/crowding-diagram.jpg',
+        image: '/images/conditions/DrBen1.jpeg',
     },
     {
         id: 2,
-        name: 'Excessive Overjet (Overbite)',
+        name: 'Excessive Overbite',
         description:
-            'Characterized by the upper anterior teeth extending significantly forward over the lower anterior teeth. It is frequently linked to skeletal discrepancies or early habits.',
+            'Characterized by the upper anterior teeth extending significantly forward over the lower anterior teeth.',
         impacts: [
-            'Increased vulnerability to trauma for upper front teeth.',
-            'Potential difficulties with functional biting or mastication.',
-            'Can influence speech articulation and lower lip posture.',
+            'Increased vulnerability to trauma',
+            'Difficulties with functional biting',
+            'Can influence speech articulation',
         ],
-        image: '/images/conditions/overbite-diagram.jpg',
+        image: '/images/conditions/DrBen1.jpeg',
     },
     {
         id: 3,
-        name: 'Anterior Crossbite (Underbite)',
+        name: 'Anterior Underbite',
         description:
-            'Presents when the lower jaw extends beyond the upper jaw, causing the lower anterior teeth to occlude in front of the upper anterior teeth.',
+            'Presents when the lower jaw extends beyond the upper jaw, causing the lower anterior teeth to occlude in front.',
         impacts: [
-            'Can severely impact chewing and jaw joint (TMJ) function.',
-            'Asymmetric wear of tooth enamel.',
-            'Often requires early interceptive orthopedic correction.',
+            'Can impact chewing and jaw joint function',
+            'Asymmetric wear of tooth enamel',
+            'Often requires early interceptive correction',
         ],
-        image: '/images/conditions/underbite-diagram.jpg',
+        image: '/images/conditions/DrBen1.jpeg',
     },
 ]);
 const activeConditionIndex = ref(0);
@@ -1559,33 +1782,21 @@ const prevCondition = () =>
         (activeConditionIndex.value - 1 + conditions.value.length) %
         conditions.value.length);
 
-// About Section Autoslide State Config
+// About Section Autoslide
 const currentAboutIndex = ref(0);
 let aboutAutoplayInterval: number | undefined;
 const aboutImages = ref([
     {
-        src: '/images/DrBen/DrBen1.jpeg',
-        fallback:
-            'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=800&q=80',
-        alt: 'Dr. Benjamin Tai Specialist Orthodontist Portrait',
-    },
-    {
-        src: '/images/DrBen/DrBen.png',
+        src: '/images/DrBen/DrBen.jpg',
         fallback:
             'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=800&q=80',
-        alt: 'Dr. Benjamin Tai reviewing treatment blueprints',
+        alt: 'Dr. Tai Reviewing Blueprints',
     },
     {
-        src: '/images/DrBen/DrBen2.png',
+        src: '/images/DrBen/image.jpg',
         fallback:
-            'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=800&q=80',
-        alt: 'Premium Orthodontic Consultation Suite',
-    },
-    {
-        src: '/images/DrBen/DrBen3.jpg',
-        fallback:
-            'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=800&q=80',
-        alt: 'Advanced Digital smile telemetry tracking systems',
+            'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=800&q=80',
+        alt: 'Dr. Benjamin Tai Portrait',
     },
 ]);
 
@@ -1596,67 +1807,69 @@ const startAboutAutoplay = () => {
     }, 5000);
 };
 
-// 5. High-End Technology Infrastructures
+// Technology Data
 const technologies = [
     {
-        icon: 'fa-solid fa-laptop-medical',
-        title: 'iTero 3D Optics Scanner',
-        desc: 'Replaces antiquated, physically structural putties with an absolute cloud-computed geometric model.',
+        image: '/images/tech/face.jpeg', 
+        title: 'Face Scan',
+        desc: 'Advanced 3D facial mapping to analyze proportions and ensure your new smile perfectly complements your natural aesthetics.',
     },
     {
-        icon: 'fa-solid fa-print',
-        title: '3D Additive Production Lab',
-        desc: 'In-house diagnostic printing architectures produce precision appliances, slashing deployment wait parameters.',
+        image: '/images/tech/model.jpeg',
+        title: 'Model Scan',
+        desc: 'High-precision digital impressions that eliminate messy putties, providing exact virtual replicas of your teeth for treatment planning.',
     },
     {
-        icon: 'fa-solid fa-mobile-screen',
-        title: 'Continuous Remote Tracking',
-        desc: 'Remotely trace biomechanical drift states via protected patient applications, optimizing physical visits.',
+        image: '/images/tech/panoramic.jpeg',
+        title: 'Panoramic Imaging',
+        desc: 'Comprehensive wide-angle x-rays capturing your entire jaw structure, teeth, and roots in a single, continuous panoramic view.',
     },
     {
-        icon: 'fa-regular fa-face-smile',
-        title: 'Predictive Smile Simulation',
-        desc: 'Visualize projected outcomes and structural final metrics before active orthodontic mechanics are instantiated.',
+        image: '/images/tech/cephalometric.jpeg',
+        title: 'Cephalometric Imaging',
+        desc: 'Detailed profile radiographs used to study the intricate structural relationship between your teeth, jawbone, and facial profile.',
+    },
+    {
+        image: '/images/tech/cbct.jpeg',
+        title: '3D CT/CBCT Imaging',
+        desc: 'State-of-the-art Cone Beam Computed Tomography offering crystal-clear 3D views of bone density, nerve pathways, and dental roots.',
     },
 ];
 
-// 6. Milestone System Journey Configuration
+// Journey Steps
 const journeySteps = [
     {
         title: 'Anatomical Analysis',
-        desc: 'Engage with Dr. Tai to review facial metrics and map dental structural goals.',
+        desc: 'Engage with Dr. Tai to review facial metrics.',
     },
     {
         title: 'High-Precision Scan',
-        desc: 'Execute real-time optical scanning matrix computations within moments.',
+        desc: 'Execute real-time optical scanning matrices.',
     },
     {
-        title: 'Architectural Blueprint',
-        desc: 'Examine your predictive digital structural blueprint timeline roadmap.',
+        title: 'Blueprint Review',
+        desc: 'Examine your predictive digital timeline.',
     },
     {
-        title: 'Dynamic Correction Journey',
-        desc: 'Instantiate corrective structures supported by constant telemetry observation.',
+        title: 'Correction Journey',
+        desc: 'Instantiate corrective structures supported by telemetry.',
     },
 ];
 
-// 7. Testimonials Array Engine
+// Testimonials State
 const testimonials = ref([
     {
-        quote: 'I am thrilled with the results of my dental treatment, and I owe a huge thanks to Dr. Ben. Dr. Ben was instrumental throughout the process. He guided me with expert advice, suggested questions to ask my dentist, and thoroughly explained the risks and benefits of each option. His dedication to ensuring I received the best possible treatment made the entire journey smooth, even though my case was quite complicated. I am so grateful my dentist referred me to him. Thank you, Dr. Ben, for restoring my confidence and making me feel great about my smile again!',
+        quote: 'Dr. Ben was instrumental throughout the process. He guided me with expert advice and thoroughly explained everything. Thank you for restoring my confidence!',
         name: 'Hellen M.',
         treatment: 'Adult Orthodontics',
     },
     {
-        quote:
-            'Thank you to Ben for the comfortable & knowledgeable experience of taking my son through the process of applying, maintaining & removal of his braces.\n' +
-            'The intricate attention to detail in creating the perfect results.\n' +
-            'We are very happy & shall continue the visits to keep the perfect smile 😁',
+        quote: 'Thank you to Ben for the comfortable experience taking my son through his braces. The intricate attention to detail created perfect results.',
         name: 'Ri Ri S.',
         treatment: 'Teen Orthodontics',
     },
     {
-        quote: 'Dr Ben Tai is a high-standard professional, I am 3 years post braces removal and I love my smile! I always get compliments on it. I started to get some teeth shifting due to not wearing my retainers on several occasions, and Dr Tai booked me in immediately after emailing him and sorted me out.',
+        quote: 'Dr Ben Tai is a high-standard professional, I am 3 years post braces removal and I love my smile!',
         name: 'Sevasti S.',
         treatment: 'Comprehensive Braces',
     },
@@ -1678,51 +1891,47 @@ const resetAutoplay = () => {
     startAutoplay();
 };
 
-// 8. Practice Location Registries
+// Clinics Data
 const activeClinicId = ref('bunbury');
 const clinics = [
     {
         id: 'bunbury',
-        name: 'Bunbury Suite',
-        address:
-            'Bright Smiles Bunbury Orthodontic Centre, 22B Stirling St, Bunbury WA 6230',
+        name: 'Bunbury',
+        address: '22 Stirling St, Bunbury WA 6230',
         mapEmbedUrl:
-            'https://maps.google.com/maps?q=Bright%20Smiles%20Bunbury%20Orthodontic%20Centre,%2022B%20Stirling%20St,%20Bunbury%20WA%206230&t=&z=15&ie=UTF8&iwloc=&output=embed',
+            'https://maps.google.com/maps?q=Bright%20Smiles%20Bunbury%20Orthodontic%20Centre,%2022%20Stirling%20St,%20Bunbury%20WA%206230&t=&z=15&ie=UTF8&iwloc=&output=embed',
         directionsUrl:
-            'https://www.google.com/maps/dir/?api=1&destination=Bright+Smiles+Bunbury+Orthodontic+Centre,+22B+Stirling+St,+Bunbury+WA+6230',
+            'https://www.google.com/maps/dir/?api=1&destination=22+Stirling+St,+Bunbury+WA+6230',
     },
 ];
 const activeClinic = computed(() => {
     return clinics.find((c) => c.id === activeClinicId.value) || clinics[0];
 });
 
-// 9. FAQ Structure Node
+// FAQ Data
 const faqs = [
     {
-        question:
-            'Am I too advanced in years for specialist care configuration?',
-        answer: 'Anatomical structures can adapt effectively across any generation. Nearly 30% of our active diagnostic patients represent established adults correcting aesthetic profiles.',
+        question: 'Am I too old for orthodontic care?',
+        answer: 'Not at all! Structures adapt effectively across any generation. Nearly 30% of our patients are adults.',
     },
     {
-        question:
-            'Will the corrective structural adjustments cause severe discomfort?',
-        answer: 'Modern setups utilize light, sequential physical dynamic adjustments. Minor structural awareness is temporary, passing inside consecutive hours.',
+        question: 'Will adjustments cause severe discomfort?',
+        answer: 'Modern setups utilize light, sequential adjustments. Minor awareness is temporary and passes quickly.',
     },
     {
-        question: 'What timeline applies to complete orthodontic alignment?',
-        answer: 'Chronological parameters range across 6 to 24 months based on tracking indicators. Your initial consultation configuration outlines absolute specific guidelines.',
+        question: 'What is the standard timeline?',
+        answer: 'Timelines range across 6 to 24 months based on initial conditions and tracking indicators.',
     },
     {
-        question:
-            'Can clear aligner software replace standard hardware matrices entirely?',
-        answer: 'Generally, yes. Dr. Tai specializes within advanced clear aligner deployment mechanics and will select options matching your functional bite vectors.',
+        question: 'Can clear aligners replace standard braces?',
+        answer: 'Generally, yes. Dr. Tai specializes in advanced clear aligner mechanics matching your bite vectors.',
     },
 ];
 const activeFaq = ref<number | null>(null);
 const toggleFaq = (index: number) =>
     (activeFaq.value = activeFaq.value === index ? null : index);
 
-// 10. Core Communication Form System with EmailJS Integration
+// Form / EmailJS Logic
 const isBookingSubmitted = ref(false);
 const isSubmitting = ref(false);
 const formRef = ref<HTMLFormElement | null>(null);
@@ -1734,7 +1943,6 @@ const formData = reactive({
     location: '',
     reason: '',
     customReason: '',
-    hasPhotos: '',
     message: '',
 });
 
@@ -1747,7 +1955,7 @@ const submitBooking = async () => {
 
     try {
         await emailjs.sendForm(
-            'service_17khmcd',
+            'service_6bf3t4r',
             'template_p60lzio',
             formRef.value,
             'LvNdJ86JsuQQ2YBuh',
@@ -1769,14 +1977,15 @@ const resetBooking = () => {
 };
 </script>
 
-<style scoped>
-.font-display {
-    font-family: 'Playfair Display', serif;
-}
+<style>
+/* Apply Montserrat Globally */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap');
+
 .font-sans {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Montserrat', sans-serif;
 }
 
+/* Base Transitions */
 .fade-enter-active,
 .fade-leave-active {
     transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1786,17 +1995,145 @@ const resetBooking = () => {
     opacity: 0;
 }
 
+/* Accordion Transitions */
 .accordion-enter-active,
 .accordion-leave-active {
     transition:
         max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
         opacity 0.3s ease;
-    max-height: 250px;
+    max-height: 200px;
     overflow: hidden;
 }
 .accordion-enter-from,
 .accordion-leave-to {
     max-height: 0;
     opacity: 0;
+}
+
+/* --- Mosaically Pan Animation Engine --- */
+@keyframes mosaic-pan {
+    0% { transform: scale(1.05) translate(0%, 0%); }
+    25% { transform: scale(1.1) translate(-1.5%, 1.5%); }
+    50% { transform: scale(1.05) translate(-2%, -1%); }
+    75% { transform: scale(1.1) translate(1.5%, -1.5%); }
+    100% { transform: scale(1.05) translate(0%, 0%); }
+}
+
+.animate-mosaic-pan {
+    animation: mosaic-pan 40s ease-in-out infinite;
+}
+
+/* --- AURORA GRADIENT MESH ENGINE --- */
+.aurora-container {
+    background: radial-gradient(circle at 50% 50%, #0e84d8 0%, #062c4e 100%);
+}
+
+.aurora-wave-1 {
+    position: absolute;
+    top: -30%;
+    left: -20%;
+    width: 140%;
+    height: 140%;
+    background: linear-gradient(
+        125deg,
+        rgba(88, 200, 244, 0.9) 0%,
+        rgba(31, 168, 240, 0.7) 28%,
+        rgba(14, 132, 216, 0) 60%
+    );
+    filter: blur(70px);
+    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    transform: rotate(-18deg) skewX(-10deg);
+    animation: auroraFlow1 18s ease-in-out infinite alternate;
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+
+.aurora-wave-2 {
+    position: absolute;
+    bottom: -40%;
+    right: -20%;
+    width: 130%;
+    height: 130%;
+    background: linear-gradient(
+        210deg,
+        rgba(255, 255, 255, 0.85) 0%,
+        rgba(88, 200, 244, 0.8) 35%,
+        rgba(31, 168, 240, 0.2) 65%,
+        rgba(14, 132, 216, 0) 80%
+    );
+    filter: blur(85px);
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    transform: rotate(15deg) skewY(8deg);
+    animation: auroraFlow2 22s ease-in-out infinite alternate;
+    mix-blend-mode: hard-light;
+    pointer-events: none;
+}
+
+.aurora-wave-3 {
+    position: absolute;
+    top: 20%;
+    left: 15%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(243, 245, 247, 0.6) 0%,
+        rgba(88, 200, 244, 0.4) 40%,
+        rgba(14, 132, 216, 0) 75%
+    );
+    filter: blur(95px);
+    animation: auroraFlow3 14s ease-in-out infinite alternate;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+}
+
+/* Morphing Waves Animation */
+@keyframes auroraFlow1 {
+    0% {
+        transform: rotate(-18deg) translate(0px, 0px) scale(1);
+        border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    }
+    100% {
+        transform: rotate(-8deg) translate(50px, 40px) scale(1.1);
+        border-radius: 60% 30% 50% 50% / 30% 60% 40% 70%;
+    }
+}
+
+@keyframes auroraFlow2 {
+    0% {
+        transform: rotate(15deg) translate(0px, 0px) scale(1);
+    }
+    100% {
+        transform: rotate(25deg) translate(-60px, -30px) scale(1.15);
+    }
+}
+
+@keyframes auroraFlow3 {
+    0% {
+        transform: scale(0.9) translate(-20px, -20px);
+    }
+    100% {
+        transform: scale(1.15) translate(30px, 20px);
+    }
+}
+
+/* Popup Modal Animation */
+.popup-anim-enter-active,
+.popup-anim-leave-active {
+    transition: opacity 0.3s ease;
+}
+.popup-anim-enter-active .popup-content {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.popup-anim-leave-active .popup-content {
+    transition: transform 0.3s ease;
+}
+.popup-anim-enter-from,
+.popup-anim-leave-to {
+    opacity: 0;
+}
+.popup-anim-enter-from .popup-content,
+.popup-anim-leave-to .popup-content {
+    transform: scale(0.9) translateY(15px);
 }
 </style>

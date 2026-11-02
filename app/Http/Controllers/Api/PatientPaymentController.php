@@ -59,7 +59,7 @@ class PatientPaymentController extends Controller
                 'status' => $payment->payment_status,
                 'date_added' => $payment->created_at->format('Y-m-d H:i'),
                 'submitted' => $payment->date_submitted,
-                'signature' => $payment->signature_path,
+                'signature' => $payment->signature_path ? asset('storage/' . $payment->signature_path) : null,
             ];
         });
 
@@ -123,7 +123,7 @@ class PatientPaymentController extends Controller
 
                 // Store on non-public disk
                 $fileName = 'signatures/'.date('Y/m/').uniqid('sig_', true).'.png';
-                Storage::disk('local')->put($fileName, $imageBase64);
+                Storage::disk('public')->put($fileName, $imageBase64);
                 $signaturePath = $fileName;
             }
 
