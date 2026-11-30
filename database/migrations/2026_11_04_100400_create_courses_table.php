@@ -32,7 +32,7 @@ return new class extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->string('video_url')->nullable(); // Embedded URL (YouTube, Vimeo, MP4)
-            $table->string('pdf_path')->nullable()->after('video_url');
+            $table->string('pdf_path')->nullable();
             $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
