@@ -29,10 +29,10 @@ return new class extends Migration
         Schema::create('lessons', function (Blueprint $table) {
             $table->id();
             $table->foreignId('chapter_id')->constrained()->onDelete('cascade');
-            $table->string('pdf_path')->nullable()->after('video_url');
             $table->string('title');
             $table->text('description')->nullable();
             $table->string('video_url')->nullable(); // Embedded URL (YouTube, Vimeo, MP4)
+            $table->string('pdf_path')->nullable();
             $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
