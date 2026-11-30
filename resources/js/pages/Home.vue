@@ -1,19 +1,39 @@
 <template>
     <Head title="Home" />
     <div
-        class="overflow-x-hidden bg-white font-sans text-slate-800 antialiased selection:bg-[#0E84D8] selection:text-white"
+        class="snap-container overflow-x-hidden bg-white font-sans text-slate-800 antialiased selection:bg-[#0E84D8] selection:text-white"
     >
+        <!-- Top Scroll Progress Indicator -->
+        <div
+            class="fixed left-0 top-0 z-[60] h-1 bg-gradient-to-r from-[#0E84D8] via-[#1FA8F0] to-[#58C8F4] transition-transform duration-150 ease-out"
+            :style="{
+                width: '100%',
+                transform: `scaleX(${scrollProgress})`,
+                transformOrigin: 'left',
+            }"
+        ></div>
+
         <!-- Navigation -->
         <nav
-            class="fixed z-50 w-full bg-white/95 shadow-sm backdrop-blur-md transition-all duration-500"
+            :class="[
+                'fixed z-50 w-full transition-all duration-500',
+                isScrolled
+                    ? 'bg-white/95 shadow-md shadow-slate-900/5 backdrop-blur-lg'
+                    : 'bg-white/85 shadow-sm backdrop-blur-md',
+            ]"
         >
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <div class="flex h-24 items-center justify-between">
+                <div
+                    :class="[
+                        'flex items-center justify-between transition-all duration-500',
+                        isScrolled ? 'h-20' : 'h-24',
+                    ]"
+                >
                     <a
                         href="#"
+                        @click.prevent="scrollToSection('#')"
                         class="flex items-center gap-2 transition-opacity hover:opacity-80"
                     >
-                        <!-- Using a generic placeholder for the secondary/primary logo shape if the main isn't loading -->
                         <img
                             src="/images/BrightSmiles.png"
                             onerror="
@@ -22,32 +42,40 @@
                                     'https://placehold.co/400x120/ffffff/0E84D8?text=Bright+Smiles+Orthodontics&font=Montserrat';
                             "
                             alt="Bright Smiles Orthodontics"
-                            class="h-16 w-auto object-contain"
+                            :class="[
+                                'w-auto object-contain transition-all duration-500',
+                                isScrolled ? 'h-14' : 'h-16',
+                            ]"
                         />
                     </a>
                     <div class="hidden items-center space-x-8 md:flex">
                         <a
                             href="#"
+                            @click.prevent="scrollToSection('#')"
                             class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Home</a
                         >
                         <a
                             href="#about"
+                            @click.prevent="scrollToSection('#about')"
                             class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Dr Ben</a
                         >
                         <a
-                            href="#transformations"
+                            href="#conditions"
+                            @click.prevent="scrollToSection('#conditions')"
                             class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Results</a
                         >
                         <a
                             href="#technology"
+                            @click.prevent="scrollToSection('#technology')"
                             class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Technology</a
                         >
                         <a
                             href="#locations"
+                            @click.prevent="scrollToSection('#locations')"
                             class="text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-[#0E84D8]"
                             >Locations</a
                         >
@@ -85,31 +113,31 @@
                 ]"
             >
                 <a
-                    @click="toggleMenu"
+                    @click.prevent="handleMobileNav('#about')"
                     href="#about"
                     class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Meet Dr Ben</a
                 >
                 <a
-                    @click="toggleMenu"
-                    href="#transformations"
+                    @click.prevent="handleMobileNav('#conditions')"
+                    href="#conditions"
                     class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Transformations</a
                 >
                 <a
-                    @click="toggleMenu"
+                    @click.prevent="handleMobileNav('#technology')"
                     href="#technology"
                     class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Technology</a
                 >
                 <a
-                    @click="toggleMenu"
+                    @click.prevent="handleMobileNav('#locations')"
                     href="#locations"
                     class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >Locations</a
                 >
                 <a
-                    @click="toggleMenu"
+                    @click.prevent="handleMobileNav('#faq')"
                     href="#faq"
                     class="block rounded-xl px-4 py-4 font-semibold text-slate-600 hover:bg-[#F3F5F7] hover:text-[#0E84D8]"
                     >FAQ</a
@@ -125,17 +153,19 @@
 
         <!-- Hero Section -->
         <section
-            class="lg:pt-25 relative overflow-hidden bg-gradient-to-br from-[#F3F5F7] via-[#FFFFFF] to-[#1FA8F0]/15 pb-28 pt-36 lg:pb-40"
+            class="snap-section lg:pt-25 relative overflow-hidden bg-gradient-to-br from-[#F3F5F7] via-[#FFFFFF] to-[#1FA8F0]/15 pb-28 pt-36 lg:pb-40"
         >
-            <!-- Vibrant Ambient Blue & Cyan Gradient Blobs (softened for the lighter background) -->
             <div
-                class="absolute -right-32 -top-32 h-[600px] w-[600px] rounded-full bg-gradient-to-br from-[#58C8F4]/20 to-[#1FA8F0]/10 blur-[100px]"
+                class="pointer-events-none absolute -right-32 -top-32 h-[600px] w-[600px] rounded-full bg-gradient-to-br from-[#58C8F4]/20 to-[#1FA8F0]/10 blur-[100px] will-change-transform"
+                :style="{ transform: `translate3d(0, ${scrollY * 0.18}px, 0)` }"
             ></div>
             <div
-                class="absolute -left-32 top-40 h-[500px] w-[500px] rounded-full bg-gradient-to-tr from-[#0E84D8]/15 to-[#58C8F4]/15 blur-[90px]"
+                class="pointer-events-none absolute -left-32 top-40 h-[500px] w-[500px] rounded-full bg-gradient-to-tr from-[#0E84D8]/15 to-[#58C8F4]/15 blur-[90px] will-change-transform"
+                :style="{ transform: `translate3d(0, ${scrollY * -0.12}px, 0)` }"
             ></div>
             <div
-                class="absolute bottom-10 left-1/3 h-[400px] w-[400px] rounded-full bg-[#1FA8F0]/10 blur-[90px]"
+                class="pointer-events-none absolute bottom-10 left-1/3 h-[400px] w-[400px] rounded-full bg-[#1FA8F0]/10 blur-[90px] will-change-transform"
+                :style="{ transform: `translate3d(0, ${scrollY * 0.1}px, 0)` }"
             ></div>
 
             <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
@@ -143,7 +173,7 @@
                     <div
                         class="lg:col-span-8"
                         data-aos="fade-up"
-                        data-aos-duration="1000"
+                        data-aos-duration="1100"
                     >
                         <div
                             class="mb-4 inline-flex items-center gap-5 rounded-full border border-[#0E84D8]/20 bg-[#0E84D8]/5 px-4 py-2 text-sm font-semibold text-[#0E84D8] shadow-sm backdrop-blur-md"
@@ -189,15 +219,12 @@
                         <div
                             class="flex max-w-md flex-col gap-4 sm:max-w-none sm:flex-row"
                         >
-                            <Link href="/onlineform">
-                                <a
-                                    class="flex w-full items-center justify-center gap-3 rounded-full bg-[#0E84D8] px-8 py-4 text-center text-sm font-bold text-white shadow-xl shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1FA8F0] hover:shadow-2xl hover:shadow-[#1FA8F0]/30 sm:w-auto"
-                                >
-                                    Book Your Consultation
-                                    <i
-                                        class="fa-solid fa-arrow-right text-sm"
-                                    ></i>
-                                </a>
+                            <Link
+                                href="/onlineform"
+                                class="flex w-full items-center justify-center gap-3 rounded-full bg-[#0E84D8] px-8 py-4 text-center text-sm font-bold text-white shadow-xl shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1FA8F0] hover:shadow-2xl hover:shadow-[#1FA8F0]/30 sm:w-auto"
+                            >
+                                Book Your Consultation
+                                <i class="fa-solid fa-arrow-right text-sm"></i>
                             </Link>
                             <a
                                 @click="togglePhonePopup"
@@ -208,14 +235,15 @@
                         </div>
                     </div>
 
-                    <!-- Hero Image Container -->
                     <div
-                        class="relative flex items-end justify-center lg:col-span-4"
+                        class="relative flex items-end justify-center will-change-transform lg:col-span-4"
+                        :style="{
+                            transform: `translate3d(0, ${Math.min(scrollY * 0.08, 45)}px, 0)`,
+                        }"
                         data-aos="fade-up"
-                        data-aos-duration="1000"
-                        data-aos-delay="200"
+                        data-aos-duration="1100"
+                        data-aos-delay="150"
                     >
-                        <!-- Backing glow highlight for high-contrast subject separation -->
                         <div
                             class="absolute -inset-3 z-0 rounded-full bg-gradient-to-tr from-[#0E84D8]/15 to-[#58C8F4]/15 blur-[70px]"
                         ></div>
@@ -223,9 +251,8 @@
                         <div
                             class="group relative z-10 flex h-[600px] w-full items-end justify-center lg:h-[500px]"
                         >
-                            <!-- NEW WRAPPER: Handles the hover scaling so the image and teeth glow scale together -->
                             <div
-                                class="relative inline-block h-full w-auto origin-bottom scale-125 transition-transform duration-700 group-hover:scale-[1.4]"
+                                class="relative inline-block h-full w-auto origin-bottom scale-125 transition-transform duration-700 ease-out group-hover:scale-[1.38]"
                             >
                                 <img
                                     src="/images/hero.png"
@@ -233,13 +260,10 @@
                                     class="relative z-10 h-full w-auto object-contain object-bottom drop-shadow-2xl"
                                 />
 
-                                <!-- THE GLOW EFFECT -->
-                                <!-- Adjust top-[X%] and left-[X%] slightly if it doesn't perfectly align with the teeth in your final render -->
                                 <div
                                     class="absolute left-[50%] top-[40%] z-20 h-6 w-16 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-[50%] bg-white/70 mix-blend-overlay blur-md"
                                 ></div>
 
-                                <!-- OPTIONAL: A sparkling star that appears on hover for an extra "gleam" -->
                                 <i
                                     class="fa-solid fa-sparkles absolute left-[56%] top-[31%] z-20 -translate-x-1/2 -translate-y-1/2 animate-pulse text-xl text-white opacity-0 drop-shadow-[0_0_10px_rgba(255,255,255,1)] transition-opacity duration-700 group-hover:opacity-100"
                                 ></i>
@@ -251,9 +275,11 @@
         </section>
 
         <!-- Stats Section -->
-        <section class="relative z-20 -mt-12 bg-transparent px-6 sm:px-8">
+        <section class="snap-section relative z-20 -mt-12 bg-transparent px-6 sm:px-8">
             <div
                 class="mx-auto max-w-7xl rounded-3xl bg-white p-8 shadow-xl shadow-slate-200/50 lg:p-12"
+                data-aos="fade-up"
+                data-aos-duration="900"
             >
                 <div
                     class="grid grid-cols-2 gap-8 divide-y divide-slate-100 text-center md:grid-cols-4 md:gap-4 md:divide-x md:divide-y-0"
@@ -263,7 +289,7 @@
                         :key="index"
                         class="pt-4 md:pt-0"
                         data-aos="fade-up"
-                        :data-aos-delay="index * 100"
+                        :data-aos-delay="index * 120"
                     >
                         <p
                             class="mb-2 text-4xl font-bold text-[#1FA8F0] lg:text-5xl"
@@ -280,9 +306,8 @@
 
         <!-- Why Choose Us -->
         <section
-            class="relative overflow-hidden bg-[radial-gradient(ellipse_at_bottom_center,_var(--tw-gradient-stops))] from-[#58C8F4] via-[#1FA8F0] to-[#0E84D8] py-24 lg:py-32"
+            class="snap-section relative overflow-hidden bg-[radial-gradient(ellipse_at_bottom_center,_var(--tw-gradient-stops))] from-[#58C8F4] via-[#1FA8F0] to-[#0E84D8] py-24 lg:py-32"
         >
-            <!-- Decorative dots mimicking Launchpad's starry background using Bright Smiles colors -->
             <div
                 class="absolute left-1/4 top-1/4 h-1 w-1 rounded-full bg-white opacity-60"
             ></div>
@@ -308,25 +333,23 @@
                     </h3>
                 </div>
 
-                <!-- Enlarged Centered Family Image -->
                 <div
                     class="mb-16 flex justify-center"
-                    data-aos="fade-up"
-                    data-aos-delay="100"
+                    data-aos="zoom-out-up"
+                    data-aos-duration="1100"
                 >
                     <img
                         src="/images/family.png"
                         alt="Happy family smiling"
-                        class="w-full max-w-5xl rounded-[2.5rem] object-cover shadow-2xl shadow-black/30"
+                        class="w-full max-w-5xl rounded-[2.5rem] object-cover shadow-2xl shadow-black/30 transition-transform duration-700 hover:scale-[1.015]"
                     />
                 </div>
 
-                <!-- Smaller Reason Cards in 3 Columns / 2 Rows -->
                 <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     <div
                         v-for="(reason, index) in reasons"
                         :key="index"
-                        class="group flex flex-col justify-between rounded-2xl bg-white p-6 shadow-md transition-all duration-300 hover:-translate-y-2 hover:shadow-xl hover:shadow-black/20"
+                        class="group flex flex-col justify-between rounded-2xl bg-white p-6 shadow-md transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-xl hover:shadow-black/20"
                         data-aos="fade-up"
                         :data-aos-delay="index * 100"
                     >
@@ -351,16 +374,14 @@
         </section>
 
         <!-- About Section -->
-        <section id="about" class="bg-[#F3F5F7] py-24 lg:py-32">
-            <div class="mx-auto max-w-8xl px-10 sm:px-8 lg:px-12">
+        <section id="about" class="snap-section bg-[#F3F5F7] py-24 lg:py-32">
+            <div class="max-w-8xl mx-auto px-10 sm:px-8 lg:px-12">
                 <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                    
                     <div class="lg:col-span-1"></div>
-                    <!-- WIDENED IMAGE COLUMN: Changed from col-span-6 to col-span-7 -->
                     <div
                         class="lg:col-span-5"
                         data-aos="fade-right"
-                        data-aos-duration="1000"
+                        data-aos-duration="1100"
                     >
                         <div
                             class="group relative aspect-square w-full overflow-hidden rounded-[2rem] bg-white shadow-xl sm:aspect-auto sm:h-[700px] lg:h-[800px]"
@@ -398,11 +419,10 @@
                         </div>
                     </div>
 
-                    <!-- REDUCED TEXT COLUMN: Changed from col-span-6 to col-span-5 -->
                     <div
                         class="lg:col-span-5"
                         data-aos="fade-left"
-                        data-aos-duration="1000"
+                        data-aos-duration="1100"
                     >
                         <h2
                             class="mb-3 text-sm font-bold uppercase tracking-wider text-[#1FA8F0]"
@@ -425,10 +445,9 @@
                             approachable, world-class orthodontic experience.
                         </p>
 
-                        <!-- Adjusted grid gap slightly for the narrower column -->
                         <div class="mb-6 grid gap-3 sm:grid-cols-2">
                             <div
-                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1"
                             >
                                 <div
                                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
@@ -449,7 +468,7 @@
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1"
                             >
                                 <div
                                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
@@ -472,7 +491,7 @@
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1"
                             >
                                 <div
                                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
@@ -496,7 +515,7 @@
                                 </div>
                             </div>
                             <div
-                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm"
+                                class="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1"
                             >
                                 <div
                                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F5F7] text-[#0E84D8]"
@@ -542,11 +561,12 @@
         <!-- Conditions Section -->
         <section
             id="conditions"
-            class="overflow-hidden bg-[#0E84D8] py-24 lg:py-32"
+            class="snap-section overflow-hidden bg-[#0E84D8] py-24 lg:py-32"
         >
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
                     class="mb-16 flex flex-col items-start justify-between gap-8 md:flex-row md:items-end"
+                    data-aos="fade-up"
                 >
                     <div class="max-w-2xl">
                         <h2
@@ -580,6 +600,8 @@
 
                 <div
                     class="relative overflow-hidden rounded-[2.5rem] bg-white shadow-2xl"
+                    data-aos="fade-up"
+                    data-aos-delay="150"
                 >
                     <transition name="fade" mode="out-in">
                         <div
@@ -653,6 +675,9 @@
                                 <div>
                                     <a
                                         href="#booking"
+                                        @click.prevent="
+                                            scrollToSection('#booking')
+                                        "
                                         class="group inline-flex items-center gap-3 text-sm font-bold text-[#0E84D8] transition-colors duration-300 hover:text-[#1FA8F0]"
                                     >
                                         Schedule an Assessment
@@ -669,7 +694,7 @@
         </section>
 
         <!-- Technology Section -->
-        <section id="technology" class="bg-white py-24 lg:py-32">
+        <section id="technology" class="snap-section bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
                     class="mx-auto mb-20 max-w-2xl text-center"
@@ -685,23 +710,21 @@
                     </h3>
                 </div>
 
-                <!-- Switched to flex-wrap to perfectly center 5 items (3 on top, 2 on bottom) -->
                 <div class="flex flex-wrap justify-center gap-8">
                     <div
                         v-for="(tech, index) in technologies"
                         :key="index"
-                        class="group w-full max-w-sm rounded-3xl bg-[#F3F5F7] p-6 text-center transition-all duration-300 hover:-translate-y-2 hover:bg-white hover:shadow-xl hover:shadow-[#0E84D8]/10 sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.35rem)]"
+                        class="group w-full max-w-sm rounded-3xl bg-[#F3F5F7] p-6 text-center transition-all duration-500 ease-out hover:-translate-y-2 hover:bg-white hover:shadow-xl hover:shadow-[#0E84D8]/10 sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.35rem)]"
                         data-aos="fade-up"
                         :data-aos-delay="index * 100"
                     >
-                        <!-- Image Container replaces the icon circle -->
                         <div
                             class="mb-6 overflow-hidden rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105"
                         >
-                            <img 
-                                :src="tech.image" 
-                                :alt="tech.title" 
-                                class="w-full h-auto object-cover" 
+                            <img
+                                :src="tech.image"
+                                :alt="tech.title"
+                                class="h-auto w-full object-cover"
                             />
                         </div>
                         <h4 class="mb-3 text-xl font-bold text-slate-800">
@@ -718,8 +741,7 @@
         </section>
 
         <!-- Journey Section -->
-        <section class="relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32">
-            <!-- Half Curvy Gradient Background Layer -->
+        <section class="snap-section relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32">
             <div
                 class="pointer-events-none absolute inset-x-0 top-0 h-[60%] w-full overflow-hidden"
             >
@@ -765,7 +787,6 @@
                 </div>
 
                 <div class="relative mx-auto max-w-5xl">
-                    <!-- Connecting Line -->
                     <div
                         class="absolute left-0 top-10 z-0 hidden h-1 w-full bg-white/20 md:block"
                     ></div>
@@ -776,7 +797,7 @@
                         <div
                             v-for="(step, index) in journeySteps"
                             :key="index"
-                            class="group rounded-2xl bg-white p-6 text-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                            class="group rounded-2xl bg-white p-6 text-center shadow-lg transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-xl"
                             data-aos="fade-up"
                             :data-aos-delay="index * 150"
                         >
@@ -802,9 +823,12 @@
         <!-- Testimonials -->
         <section
             id="testimonials"
-            class="overflow-hidden bg-white py-24 lg:py-32"
+            class="snap-section overflow-hidden bg-white py-24 lg:py-32"
         >
-            <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+            <div
+                class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12"
+                data-aos="fade-up"
+            >
                 <div class="mx-auto mb-20 max-w-2xl text-center">
                     <i
                         class="fa-solid fa-quote-left mb-6 text-5xl text-[#58C8F4]/30"
@@ -866,22 +890,19 @@
         <!-- Experience / Mascot Section -->
         <section
             id="experience"
-            class="aurora-container relative overflow-hidden bg-[#0A4D80] py-24 lg:py-32"
+            class="snap-section aurora-container relative overflow-hidden bg-[#0A4D80] py-24 lg:py-32"
         >
-            <!-- Aurora Wave Layers (Brand Palette Matrix) -->
             <div class="aurora-wave-1"></div>
             <div class="aurora-wave-2"></div>
             <div class="aurora-wave-3"></div>
 
-            <!-- Dynamic Film Grain / Noise Overlay (Matches Image 1 Texture) -->
             <div
                 class="pointer-events-none absolute inset-0 z-10 opacity-30"
             ></div>
 
             <div class="relative z-20 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-                <!-- Mascot Hero Area -->
                 <div class="mb-16 grid items-center gap-12 lg:grid-cols-12">
-                    <div class="lg:col-span-6">
+                    <div class="lg:col-span-6" data-aos="fade-right">
                         <h2
                             class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
                         >
@@ -905,8 +926,10 @@
                         </p>
                     </div>
 
-                    <!-- Mascot Hero Image -->
-                    <div class="flex items-center justify-center lg:col-span-6">
+                    <div
+                        class="flex items-center justify-center lg:col-span-6"
+                        data-aos="fade-left"
+                    >
                         <img
                             src="/images/bailey/bailey.png"
                             alt="Bailey the Mascot"
@@ -915,10 +938,11 @@
                     </div>
                 </div>
 
-                <!-- Existing Practice Areas -->
                 <div class="mb-20 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     <div
-                        class="group relative h-80 overflow-hidden bg-white shadow-xl rounded-xl"
+                        class="group relative h-80 overflow-hidden rounded-xl bg-white shadow-xl"
+                        data-aos="fade-up"
+                        data-aos-delay="0"
                     >
                         <img
                             src="/images/consultation/consul1.jpg"
@@ -940,7 +964,9 @@
                         </p>
                     </div>
                     <div
-                        class="group relative h-80 overflow-hidden bg-white shadow-xl rounded-xl"
+                        class="group relative h-80 overflow-hidden rounded-xl bg-white shadow-xl"
+                        data-aos="fade-up"
+                        data-aos-delay="120"
                     >
                         <img
                             src="/images/kids_area/waiting1.png"
@@ -962,7 +988,9 @@
                         </p>
                     </div>
                     <div
-                        class="group relative h-80 overflow-hidden bg-white shadow-xl sm:col-span-2 lg:col-span-1 rounded-xl"
+                        class="group relative h-80 overflow-hidden rounded-xl bg-white shadow-xl sm:col-span-2 lg:col-span-1"
+                        data-aos="fade-up"
+                        data-aos-delay="240"
                     >
                         <img
                             src="/images/reception/rec2.jpg"
@@ -985,10 +1013,11 @@
                     </div>
                 </div>
 
-                <!-- Bailey's Gallery Section -->
                 <div class="border-t border-white/20 pt-16">
-                    <div class="mb-10 text-center">
-                        <h2 class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]">
+                    <div class="mb-10 text-center" data-aos="fade-up">
+                        <h2
+                            class="mb-3 text-sm font-bold uppercase tracking-wider text-[#58C8F4]"
+                        >
                             Meet the Star
                         </h2>
                         <h3 class="text-3xl font-bold text-white sm:text-4xl">
@@ -996,57 +1025,130 @@
                         </h3>
                     </div>
 
-                    <!-- Mosaically-style Animated Grid -->
-                    <div class="relative overflow-hidden rounded-[2.5rem] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] h-[500px] sm:h-[600px] lg:h-[700px]">
-                        <!-- Slow Panning Container -->
-                        <div class="animate-mosaic-pan absolute inset-0 grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-3 gap-2 p-2 w-full h-full">
-                            
-                            <!-- Tile 1 (Large Feature) -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-2 row-span-2" data-aos="zoom-in" data-aos-delay="0" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey7.jpeg" alt="Bailey 1" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                    <div
+                        class="relative h-[500px] overflow-hidden rounded-[2.5rem] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] sm:h-[600px] lg:h-[700px]"
+                    >
+                        <div
+                            class="animate-mosaic-pan absolute inset-0 grid h-full w-full grid-cols-2 grid-rows-6 gap-2 p-2 md:grid-cols-4 md:grid-rows-3"
+                        >
+                            <div
+                                class="group relative col-span-2 row-span-2 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="0"
+                            >
+                                <img
+                                    src="/images/bailey/bailey7.jpeg"
+                                    alt="Bailey 1"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 2 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="100" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey2.jpeg" alt="Bailey 2" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="100"
+                            >
+                                <img
+                                    src="/images/bailey/bailey2.jpeg"
+                                    alt="Bailey 2"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 3 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="200" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey3.jpeg" alt="Bailey 3" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="200"
+                            >
+                                <img
+                                    src="/images/bailey/bailey3.jpeg"
+                                    alt="Bailey 3"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 4 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="300" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey9.jpeg" alt="Bailey 4" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="300"
+                            >
+                                <img
+                                    src="/images/bailey/bailey9.jpeg"
+                                    alt="Bailey 4"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 5 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="400" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey1.jpeg" alt="Bailey 5" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="400"
+                            >
+                                <img
+                                    src="/images/bailey/bailey1.jpeg"
+                                    alt="Bailey 5"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 6 (Wide Feature) -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-2 row-span-1" data-aos="zoom-in" data-aos-delay="500" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey5.jpeg" alt="Bailey 6" class="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-2 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="500"
+                            >
+                                <img
+                                    src="/images/bailey/bailey5.jpeg"
+                                    alt="Bailey 6"
+                                    class="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 7 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="600" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey6.jpeg" alt="Bailey 7" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="600"
+                            >
+                                <img
+                                    src="/images/bailey/bailey6.jpeg"
+                                    alt="Bailey 7"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
 
-                            <!-- Tile 8 -->
-                            <div class="group relative overflow-hidden rounded-2xl bg-white/5 col-span-1 row-span-1" data-aos="zoom-in" data-aos-delay="700" data-aos-duration="1000">
-                                <img src="/images/bailey/bailey8.jpeg" alt="Bailey 8" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                                <div class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"></div>
+                            <div
+                                class="group relative col-span-1 row-span-1 overflow-hidden rounded-2xl bg-white/5"
+                                data-aos="zoom-in"
+                                data-aos-delay="700"
+                            >
+                                <img
+                                    src="/images/bailey/bailey8.jpeg"
+                                    alt="Bailey 8"
+                                    class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                />
+                                <div
+                                    class="absolute inset-0 bg-[#0E84D8]/0 transition-colors duration-500 group-hover:bg-[#0E84D8]/20"
+                                ></div>
                             </div>
                         </div>
                     </div>
@@ -1055,7 +1157,7 @@
         </section>
 
         <!-- Locations -->
-        <section id="locations" class="bg-white py-24 lg:py-32">
+        <section id="locations" class="snap-section bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
                     class="mx-auto mb-20 max-w-2xl text-center"
@@ -1163,7 +1265,7 @@
         <!-- Careers Section -->
         <section
             id="careers"
-            class="relative overflow-hidden bg-gradient-to-br from-[#1FA8F0] to-[#0E84D8] py-24 text-white lg:py-32"
+            class="snap-section relative overflow-hidden bg-gradient-to-br from-[#1FA8F0] to-[#0E84D8] py-24 text-white lg:py-32"
         >
             <div class="relative z-10 mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
                 <div
@@ -1241,15 +1343,15 @@
         </section>
 
         <!-- FAQ -->
-        <section id="faq" class="bg-white py-24 lg:py-32">
+        <section id="faq" class="snap-section bg-white py-24 lg:py-32">
             <div class="mx-auto max-w-3xl px-6 sm:px-8 lg:px-12">
-                <div class="mb-16 text-center">
+                <div class="mb-16 text-center" data-aos="fade-up">
                     <h3 class="text-4xl font-bold text-slate-800">
                         Frequently Asked Questions
                     </h3>
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-4" data-aos="fade-up" data-aos-delay="100">
                     <div
                         v-for="(faq, index) in faqs"
                         :key="index"
@@ -1286,9 +1388,8 @@
         <!-- Booking Section -->
         <section
             id="booking"
-            class="relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32"
+            class="snap-section relative overflow-hidden bg-[#F3F5F7] py-24 lg:py-32"
         >
-            <!-- Half Diagonal Curvy Background Layer (Mascot Section Palette) -->
             <div
                 class="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-hidden opacity-90"
             >
@@ -1318,8 +1419,10 @@
                 </svg>
             </div>
 
-            <!-- Added relative and z-10 so the form sits above the background curve -->
-            <div class="relative z-10 mx-auto max-w-4xl px-6 sm:px-8 lg:px-12">
+            <div
+                class="relative z-10 mx-auto max-w-4xl px-6 sm:px-8 lg:px-12"
+                data-aos="fade-up"
+            >
                 <div
                     class="rounded-[2.5rem] bg-white p-10 shadow-xl shadow-slate-200/50 sm:p-16"
                 >
@@ -1477,9 +1580,8 @@
 
         <!-- Footer -->
         <footer
-            class="aurora-container relative overflow-hidden bg-[#0A4D80] py-16 text-sm text-white/80"
+            class="snap-section aurora-container relative overflow-hidden bg-[#0A4D80] py-16 text-sm text-white/80"
         >
-            <!-- Aurora Wave Layers (Brand Palette Matrix) -->
             <div class="aurora-wave-1"></div>
             <div class="aurora-wave-2"></div>
             <div class="aurora-wave-3"></div>
@@ -1529,13 +1631,17 @@
                             <li>
                                 <a
                                     href="#about"
+                                    @click.prevent="scrollToSection('#about')"
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Dr Ben Tai</a
                                 >
                             </li>
                             <li>
                                 <a
-                                    href="#transformations"
+                                    href="#conditions"
+                                    @click.prevent="
+                                        scrollToSection('#conditions')
+                                    "
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Clinical Results</a
                                 >
@@ -1543,6 +1649,9 @@
                             <li>
                                 <a
                                     href="#technology"
+                                    @click.prevent="
+                                        scrollToSection('#technology')
+                                    "
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Technology</a
                                 >
@@ -1550,6 +1659,9 @@
                             <li>
                                 <a
                                     href="#locations"
+                                    @click.prevent="
+                                        scrollToSection('#locations')
+                                    "
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Locations</a
                                 >
@@ -1557,6 +1669,7 @@
                             <li>
                                 <a
                                     href="#careers"
+                                    @click.prevent="scrollToSection('#careers')"
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >Careers</a
                                 >
@@ -1564,6 +1677,7 @@
                             <li>
                                 <a
                                     href="#faq"
+                                    @click.prevent="scrollToSection('#faq')"
                                     class="transition-colors duration-300 hover:text-[#58C8F4]"
                                     >FAQ</a
                                 >
@@ -1616,19 +1730,18 @@
             </div>
         </footer>
     </div>
+
     <!-- Phone Popup Modal -->
     <transition name="popup-anim">
         <div
             v-if="isPhonePopupOpen"
             class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
         >
-            <!-- Click away overlay to close -->
             <div
                 class="absolute inset-0 cursor-pointer"
                 @click="togglePhonePopup"
             ></div>
 
-            <!-- Modal Content -->
             <div
                 class="popup-content relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white p-8 text-center shadow-2xl"
             >
@@ -1654,7 +1767,6 @@
                     consultation.
                 </p>
 
-                <!-- Direct call link for mobile users -->
                 <a
                     href="tel:+61897216888"
                     class="block w-full rounded-full bg-[#0E84D8] py-4 text-lg font-bold tracking-wide text-white shadow-lg shadow-[#0E84D8]/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1FA8F0] hover:shadow-xl hover:shadow-[#1FA8F0]/30"
@@ -1670,32 +1782,93 @@
 import emailjs from '@emailjs/browser';
 import { Head, Link } from '@inertiajs/vue3';
 import AOS from 'aos';
+import Lenis from 'lenis';
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import 'aos/dist/aos.css';
 
-// Lifecycle Hooks
-onMounted(async () => {
+let lenis: Lenis | null = null;
+let rafId: number | null = null;
+const scrollY = ref(0);
+const scrollProgress = ref(0);
+const isScrolled = ref(false);
+
+const scrollToSection = (target: string) => {
+    if (!lenis) return;
+
+    if (target === '#') {
+        lenis.scrollTo(0, {
+            duration: 1.4,
+            easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+        return;
+    }
+
+    const el = document.querySelector<HTMLElement>(target);
+    if (el) {
+        lenis.scrollTo(el, {
+            offset: -80,
+            duration: 1.4,
+            easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+    }
+};
+
+const handleMobileNav = (target: string) => {
+    isMobileMenuOpen.value = false;
+    scrollToSection(target);
+};
+
+onMounted(() => {
+    lenis = new Lenis({
+        lerp: 0.085,
+        smoothWheel: true,
+        wheelMultiplier: 0.95,
+        touchMultiplier: 1.5,
+    });
+
+    lenis.on('scroll', (e: { scroll: number; progress: number }) => {
+        scrollY.value = e.scroll;
+        scrollProgress.value = e.progress;
+        isScrolled.value = e.scroll > 40;
+    });
+
+    const raf = (time: number) => {
+        lenis?.raf(time);
+        rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
     AOS.init({
         once: false,
-        offset: 40,
+        mirror: true,
+        offset: 60,
+        duration: 950,
+        easing: 'ease-out-cubic',
     });
+
     startAutoplay();
     startAboutAutoplay();
 });
+
 onUnmounted(() => {
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    lenis?.destroy();
     clearInterval(autoplayInterval);
     clearInterval(aboutAutoplayInterval);
 });
 
-// 1. Mobile Menu State
 const isMobileMenuOpen = ref(false);
 const isPhonePopupOpen = ref(false);
 const togglePhonePopup = () => {
     isPhonePopupOpen.value = !isPhonePopupOpen.value;
+    if (isPhonePopupOpen.value) {
+        lenis?.stop();
+    } else {
+        lenis?.start();
+    }
 };
 const toggleMenu = () => (isMobileMenuOpen.value = !isMobileMenuOpen.value);
 
-// 2. Stats
 const stats = [
     { number: '20+', label: 'Years Experience' },
     { number: '3,500+', label: 'Smiles Curated' },
@@ -1703,7 +1876,6 @@ const stats = [
     { number: '100%', label: 'Digital Workflow' },
 ];
 
-// 3. Reasons
 const reasons = [
     {
         title: 'Specialist Orthodontist',
@@ -1731,7 +1903,6 @@ const reasons = [
     },
 ];
 
-// 4. Conditions State
 const conditions = ref([
     {
         id: 1,
@@ -1782,7 +1953,6 @@ const prevCondition = () =>
         (activeConditionIndex.value - 1 + conditions.value.length) %
         conditions.value.length);
 
-// About Section Autoslide
 const currentAboutIndex = ref(0);
 let aboutAutoplayInterval: number | undefined;
 const aboutImages = ref([
@@ -1801,16 +1971,15 @@ const aboutImages = ref([
 ]);
 
 const startAboutAutoplay = () => {
-    aboutAutoplayInterval = setInterval(() => {
+    aboutAutoplayInterval = window.setInterval(() => {
         currentAboutIndex.value =
             (currentAboutIndex.value + 1) % aboutImages.value.length;
     }, 5000);
 };
 
-// Technology Data
 const technologies = [
     {
-        image: '/images/tech/face.jpeg', 
+        image: '/images/tech/face.jpeg',
         title: 'Face Scan',
         desc: 'Advanced 3D facial mapping to analyze proportions and ensure your new smile perfectly complements your natural aesthetics.',
     },
@@ -1836,7 +2005,6 @@ const technologies = [
     },
 ];
 
-// Journey Steps
 const journeySteps = [
     {
         title: 'Anatomical Analysis',
@@ -1856,7 +2024,6 @@ const journeySteps = [
     },
 ];
 
-// Testimonials State
 const testimonials = ref([
     {
         quote: 'Dr. Ben was instrumental throughout the process. He guided me with expert advice and thoroughly explained everything. Thank you for restoring my confidence!',
@@ -1881,7 +2048,7 @@ const setSlide = (index: number) => {
     resetAutoplay();
 };
 const startAutoplay = () => {
-    autoplayInterval = setInterval(() => {
+    autoplayInterval = window.setInterval(() => {
         currentIndex.value =
             (currentIndex.value + 1) % testimonials.value.length;
     }, 7000);
@@ -1891,7 +2058,6 @@ const resetAutoplay = () => {
     startAutoplay();
 };
 
-// Clinics Data
 const activeClinicId = ref('bunbury');
 const clinics = [
     {
@@ -1908,7 +2074,6 @@ const activeClinic = computed(() => {
     return clinics.find((c) => c.id === activeClinicId.value) || clinics[0];
 });
 
-// FAQ Data
 const faqs = [
     {
         question: 'Am I too old for orthodontic care?',
@@ -1931,7 +2096,6 @@ const activeFaq = ref<number | null>(null);
 const toggleFaq = (index: number) =>
     (activeFaq.value = activeFaq.value === index ? null : index);
 
-// Form / EmailJS Logic
 const isBookingSubmitted = ref(false);
 const isSubmitting = ref(false);
 const formRef = ref<HTMLFormElement | null>(null);
@@ -1978,29 +2142,63 @@ const resetBooking = () => {
 </script>
 
 <style>
-/* Apply Montserrat Globally */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap');
 
 .font-sans {
     font-family: 'Montserrat', sans-serif;
 }
 
-/* Base Transitions */
+/* --- 1-Scroll Section Snap Engine --- */
+.snap-container {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+}
+
+.snap-section {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+/* Lenis Recommended Core CSS */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+[data-aos] {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+[data-aos='fade-up'] {
+    transform: translate3d(0, 32px, 0);
+}
+
 .fade-enter-active,
 .fade-leave-active {
-    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fade-enter-from,
 .fade-leave-to {
     opacity: 0;
 }
 
-/* Accordion Transitions */
 .accordion-enter-active,
 .accordion-leave-active {
     transition:
-        max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.3s ease;
+        max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.35s ease;
     max-height: 200px;
     overflow: hidden;
 }
@@ -2010,20 +2208,28 @@ const resetBooking = () => {
     opacity: 0;
 }
 
-/* --- Mosaically Pan Animation Engine --- */
 @keyframes mosaic-pan {
-    0% { transform: scale(1.05) translate(0%, 0%); }
-    25% { transform: scale(1.1) translate(-1.5%, 1.5%); }
-    50% { transform: scale(1.05) translate(-2%, -1%); }
-    75% { transform: scale(1.1) translate(1.5%, -1.5%); }
-    100% { transform: scale(1.05) translate(0%, 0%); }
+    0% {
+        transform: scale(1.05) translate(0%, 0%);
+    }
+    25% {
+        transform: scale(1.1) translate(-1.5%, 1.5%);
+    }
+    50% {
+        transform: scale(1.05) translate(-2%, -1%);
+    }
+    75% {
+        transform: scale(1.1) translate(1.5%, -1.5%);
+    }
+    100% {
+        transform: scale(1.05) translate(0%, 0%);
+    }
 }
 
 .animate-mosaic-pan {
     animation: mosaic-pan 40s ease-in-out infinite;
 }
 
-/* --- AURORA GRADIENT MESH ENGINE --- */
 .aurora-container {
     background: radial-gradient(circle at 50% 50%, #0e84d8 0%, #062c4e 100%);
 }
@@ -2087,7 +2293,6 @@ const resetBooking = () => {
     pointer-events: none;
 }
 
-/* Morphing Waves Animation */
 @keyframes auroraFlow1 {
     0% {
         transform: rotate(-18deg) translate(0px, 0px) scale(1);
@@ -2117,7 +2322,6 @@ const resetBooking = () => {
     }
 }
 
-/* Popup Modal Animation */
 .popup-anim-enter-active,
 .popup-anim-leave-active {
     transition: opacity 0.3s ease;

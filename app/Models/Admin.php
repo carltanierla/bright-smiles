@@ -15,6 +15,7 @@ class Admin extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     protected $hidden = [
@@ -25,4 +26,19 @@ class Admin extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
     ];
+
+    public function timeLogs()
+    {
+    return $this->hasMany(TimeLog::class, 'admin_id');
+    }
+
+    public function timesheets()
+    {
+        return $this->hasMany(Timesheet::class, 'admin_id');
+    }
+
+    public function leaveApplications()
+    {
+    return $this->hasMany(LeaveApplication::class, 'admin_id');
+    }
 }

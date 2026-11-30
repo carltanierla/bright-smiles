@@ -49,7 +49,7 @@ const showToast = (type: 'success' | 'error', message: string) => {
     }
 };
 
-// --- Inline Table Editing Logic (Matching PatientTracker.vue) ---
+// --- Inline Table Editing Logic (Main Table) ---
 const vFocus = {
     mounted: (el: HTMLElement) => el.focus(),
 };
@@ -108,6 +108,30 @@ const saveEdit = async (item: RecallItem) => {
     }
 };
 
+// --- Inline Editing Logic (Import Preview Modal) ---
+const importEditing = ref({ index: null as number | null, key: null as string | null });
+const importEditValue = ref<any>(null);
+
+const startImportEdit = (item: RecallItem, index: number, key: string) => {
+    importEditing.value = { index, key };
+    importEditValue.value = (item as any)[key];
+};
+
+const cancelImportEdit = () => {
+    importEditing.value = { index: null, key: null };
+    importEditValue.value = null;
+};
+
+const saveImportEdit = (item: RecallItem, index: number) => {
+    if (importEditing.value.index !== index) return;
+    const key = importEditing.value.key;
+    if (!key) return;
+
+    (item as any)[key] = importEditValue.value;
+    importEditing.value = { index: null, key: null };
+    importEditValue.value = null;
+};
+
 const dropdownOptions: Record<string, string[]> = {
     status: ['CONFIRMED', 'FOR FOLLOW UP', 'NP Not Schedul'],
     location: ['Bunbury', 'Perth', 'Busselton'],
@@ -141,45 +165,9 @@ const submitForm = () => {
     });
 };
 
-// Fallback sample data matching your reference table if props aren't passed yet
 const recallData = computed<RecallItem[]>(() => {
     if (props.recalls && props.recalls.length > 0) return props.recalls;
-    return [
-        {
-            id: 1,
-            year: 2026,
-            month: 'October',
-            patient_num: '114419',
-            name: 'Layla Campbell',
-            contact: '(CA pr) 0439 727 138',
-            details: 'rv tx acceptance',
-            notes: '',
-            status: 'NP Not Schedul',
-            location: 'Bunbury',
-            doctor: 'Ben Tai',
-            first_week: 'Pending',
-            second_week: '',
-            third_week: '',
-            fourth_week: '',
-        },
-        {
-            id: 2,
-            year: 2026,
-            month: 'October',
-            patient_num: '114320',
-            name: 'Ben Higham',
-            contact: '(CA) 0419 864 227',
-            details: 'rv eruption',
-            notes: '',
-            status: 'NP Not Schedul',
-            location: 'Bunbury',
-            doctor: 'Ben Tai',
-            first_week: 'Pending',
-            second_week: '',
-            third_week: '',
-            fourth_week: '',
-        }
-    ];
+    return [];
 });
 
 // Filter states
@@ -317,7 +305,7 @@ const exportPdf = () => {
     printWindow.document.close();
 };
 
-// --- Import PDF Functionality ---
+// --- Import PDF Functionality with Clean Filtering ---
 const triggerPdfImport = () => {
     if (pdfFileInput.value) {
         pdfFileInput.value.click();
@@ -361,53 +349,99 @@ const handlePdfImport = async (event: Event) => {
             extractedLines = extractedLines.concat(pageLines);
         }
 
+        // Filter out headers, table column titles, and footers
+        const cleanLines = extractedLines.filter(line => {
+            if (/^Bright Smiles/i.test(line)) return false;
+            if (/^Recall List/i.test(line)) return false;
+            if (/^(Num|Patient Name|Phone|Date|Type|Comment|Status|Location|Doctor)$/i.test(line)) return false;
+            if (/^CS OrthoTrac/i.test(line)) return false;
+            if (/^End of Report/i.test(line)) return false;
+            if (/^Page \d+$/i.test(line)) return false;
+            if (/^\w+day,\s+\d+\s+\w+\s+\d{4}\s+\d{1,2}:\d{2}\s+[AP]M$/i.test(line)) return false;
+            if (/^pr\s*-\s*Indicates/i.test(line)) return false;
+            if (/^Bunbury$/i.test(line)) return false;
+            return true;
+        });
+
         const parsedItems: RecallItem[] = [];
         let index = 0;
 
-        while (index < extractedLines.length) {
-            const line = extractedLines[index];
+        const knownStatuses = ['CONFIRMED', 'FOR FOLLOW UP', 'NP Not Schedul'];
+        const knownLocations = ['Bunbury', 'Perth', 'Busselton'];
+        const standardTypes = ['RV', 'EXAM', 'CHECK', 'RET', 'BRACES'];
+
+        while (index < cleanLines.length) {
+            const line = cleanLines[index];
+
+            // Every record starts with a 6-digit patient number
             if (/^\d{6}$/.test(line)) {
                 const patientNum = line;
-                const name = extractedLines[index + 1] || 'Unknown';
-                const contact = extractedLines[index + 2] || '';
-                const dateStr = extractedLines[index + 3] || 'October 2026';
-                
+                const name = cleanLines[index + 1] || '';
+                const contact = cleanLines[index + 2] || '';
+                const dateStr = cleanLines[index + 3] || '';
+
                 let month = 'October';
                 let year = 2026;
-                if (dateStr.toLowerCase().includes('oct')) {
-                    month = 'October';
+                if (dateStr) {
+                    const matchMonth = dateStr.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/i);
+                    if (matchMonth) {
+                        month = matchMonth[0];
+                        month = month.charAt(0).toUpperCase() + month.slice(1).toLowerCase();
+                        if (month === 'Oct') month = 'October';
+                    }
+                    const yearMatch = dateStr.match(/\d{4}/);
+                    if (yearMatch) year = parseInt(yearMatch[0], 10);
                 }
-                const yearMatch = dateStr.match(/\d{4}/);
-                if (yearMatch) year = parseInt(yearMatch[0], 10);
 
-                let type = extractedLines[index + 4] || 'RV';
-                let status = 'NP Not Schedul';
+                let cursor = index + 4;
+                let status: 'CONFIRMED' | 'FOR FOLLOW UP' | 'NP Not Schedul' = 'NP Not Schedul';
                 let location = 'Bunbury';
                 let doctor = 'Ben Tai';
+                const tokensBetween: string[] = [];
 
-                let cursor = index + 5;
-                const commentsList: string[] = [];
-                
-                while (cursor < extractedLines.length) {
-                    const nextLine = extractedLines[cursor];
-                    if (nextLine === 'NP Not Schedul' || nextLine === 'CONFIRMED' || nextLine === 'FOR FOLLOW UP') {
-                        status = nextLine as any;
-                        cursor++;
+                // Collect tokens until we find a Status keyword
+                while (cursor < cleanLines.length) {
+                    const token = cleanLines[cursor];
+
+                    if (/^\d{6}$/.test(token)) {
                         break;
-                    } else if (/^\d{6}$/.test(nextLine)) {
-                        break;
-                    } else if (nextLine === 'Bunbury' || nextLine === 'Perth' || nextLine === 'Busselton') {
-                        location = nextLine;
+                    }
+
+                    if (knownStatuses.includes(token)) {
+                        status = token as any;
                         cursor++;
-                        if (cursor < extractedLines.length && !/^\d{6}$/.test(extractedLines[cursor])) {
-                            doctor = extractedLines[cursor];
+                        if (cursor < cleanLines.length && knownLocations.includes(cleanLines[cursor])) {
+                            location = cleanLines[cursor];
                             cursor++;
+                            if (
+                                cursor < cleanLines.length &&
+                                !/^\d{6}$/.test(cleanLines[cursor]) &&
+                                !knownStatuses.includes(cleanLines[cursor])
+                            ) {
+                                doctor = cleanLines[cursor];
+                                cursor++;
+                            }
                         }
                         break;
-                    } else {
-                        commentsList.push(nextLine);
-                        cursor++;
                     }
+
+                    tokensBetween.push(token);
+                    cursor++;
+                }
+
+                let details = '';
+                let notes = '';
+
+                if (tokensBetween.length === 1) {
+                    const token = tokensBetween[0];
+                    if (standardTypes.includes(token.toUpperCase())) {
+                        details = token;
+                    } else {
+                        notes = token;
+                    }
+                } else if (tokensBetween.length >= 2) {
+                    details = tokensBetween[0];
+                    notes = tokensBetween.slice(1).join('\n');
                 }
 
                 parsedItems.push({
@@ -416,9 +450,9 @@ const handlePdfImport = async (event: Event) => {
                     patient_num: patientNum,
                     name,
                     contact,
-                    details: type,
-                    notes: commentsList.join('\n'),
-                    status: status as any,
+                    details: details || '',
+                    notes: notes || '',
+                    status,
                     location,
                     doctor,
                     first_week: '',
@@ -458,7 +492,7 @@ const confirmImport = () => {
 <template>
     <AdminLayout :tasks="tasks">
         <div class="flex h-full flex-col bg-[#F3F5F7] min-h-screen p-6 relative">
-            <!-- Toast Notifications Container matching PatientTracker.vue -->
+            <!-- Toast Notifications Container -->
             <div class="pointer-events-none fixed left-1/2 top-6 z-[60] flex w-full max-w-md -translate-x-1/2 flex-col gap-3 px-4">
                 <div v-if="toastSuccessMsg" class="pointer-events-auto flex w-full items-center justify-between rounded-lg border border-green-200 bg-green-50 p-4 shadow-lg transition-all duration-300">
                     <div class="flex items-center gap-3">
@@ -660,7 +694,7 @@ const confirmImport = () => {
                                 <template v-if="editing.id === item.id && editing.key === 'details'">
                                     <input type="text" v-model="editValue" v-focus @blur="saveEdit(item)" @keyup.enter="saveEdit(item)" @keyup.esc="cancelEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
                                 </template>
-                                <template v-else>{{ item.details }}</template>
+                                <template v-else>{{ item.details || '-' }}</template>
                             </td>
 
                             <!-- notes -->
@@ -747,41 +781,161 @@ const confirmImport = () => {
                 </table>
             </div>
 
-            <!-- Import Preview Modal -->
+            <!-- Import Preview Modal with Inline Editing Support -->
             <div v-if="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-                <div class="w-full max-w-4xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] flex flex-col">
+                <div class="w-full max-w-7xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] flex flex-col">
                     <div class="flex items-center justify-between border-b pb-4 mb-4">
                         <div>
-                            <h3 class="text-lg font-bold text-[#0E84D8]">Import PDF Preview</h3>
-                            <p class="text-xs text-gray-500">Review the parsed entries below before saving them to your database.</p>
+                            <h3 class="text-lg font-bold text-[#0E84D8]">Import PDF Preview (All Columns)</h3>
+                            <p class="text-xs text-gray-500">Double-click any cell below to edit its value before confirming the import.</p>
                         </div>
                         <button @click="showImportModal = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
                     </div>
 
-                    <div class="flex-1 overflow-y-auto space-y-3 mb-6">
-                        <table class="w-full border-collapse text-left text-xs">
-                            <thead class="bg-[#F3F5F7] text-gray-700 uppercase">
+                    <div class="flex-1 overflow-auto space-y-3 mb-6 border rounded-lg">
+                        <table class="w-full border-collapse text-left text-xs whitespace-nowrap">
+                            <thead class="sticky top-0 bg-[#0E84D8] text-white uppercase font-semibold z-10">
                                 <tr>
-                                    <th class="p-2 border">Num</th>
-                                    <th class="p-2 border">Patient Name</th>
-                                    <th class="p-2 border">Phone</th>
-                                    <th class="p-2 border">Type</th>
-                                    <th class="p-2 border">Status</th>
-                                    <th class="p-2 border">Location</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Num</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Patient Name</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Phone</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Month</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Year</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Type</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Comment</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8] text-center">Status</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">W1</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">W2</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">W3</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">W4</th>
+                                    <th class="p-2.5 border-r border-[#0b6cb8]">Location</th>
+                                    <th class="p-2.5 bg-[#0b6cb8]">Doctor</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-gray-200">
                                 <tr v-for="(item, index) in importedRecalls" :key="index" class="hover:bg-gray-50">
-                                    <td class="p-2 border">{{ item.patient_num }}</td>
-                                    <td class="p-2 border font-bold">{{ item.name }}</td>
-                                    <td class="p-2 border text-[#0E84D8]">{{ item.contact }}</td>
-                                    <td class="p-2 border">{{ item.details }}</td>
-                                    <td class="p-2 border">
-                                        <span :class="['px-2 py-0.5 rounded text-[10px] font-bold text-white', item.status === 'CONFIRMED' ? 'bg-[#0E84D8]' : 'bg-amber-500']">
-                                            {{ item.status }}
-                                        </span>
+                                    <!-- patient_num -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'patient_num')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'patient_num'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.patient_num || '-' }}</template>
                                     </td>
-                                    <td class="p-2 border">{{ item.location }}</td>
+
+                                    <!-- name -->
+                                    <td class="p-2.5 border-r border-gray-200 font-bold text-gray-900 cursor-text" @dblclick="startImportEdit(item, index, 'name')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'name'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.name }}</template>
+                                    </td>
+
+                                    <!-- contact -->
+                                    <td class="p-2.5 border-r border-gray-200 text-[#0E84D8] font-medium cursor-text" @dblclick="startImportEdit(item, index, 'contact')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'contact'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.contact }}</template>
+                                    </td>
+
+                                    <!-- month -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'month')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'month'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.month }}</template>
+                                    </td>
+
+                                    <!-- year -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'year')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'year'">
+                                            <input type="number" v-model.number="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.year }}</template>
+                                    </td>
+
+                                    <!-- details (Type) -->
+                                    <td class="p-2.5 border-r border-gray-200 font-medium cursor-text" @dblclick="startImportEdit(item, index, 'details')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'details'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.details || '-' }}</template>
+                                    </td>
+
+                                    <!-- notes (Comment) -->
+                                    <td class="p-2.5 border-r border-gray-200 whitespace-pre-line text-gray-600 max-w-xs cursor-text" @dblclick="startImportEdit(item, index, 'notes')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'notes'">
+                                            <textarea v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" rows="2" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none"></textarea>
+                                        </template>
+                                        <template v-else>{{ item.notes || '-' }}</template>
+                                    </td>
+
+                                    <!-- status -->
+                                    <td class="p-2.5 border-r border-gray-200 text-center cursor-text" @dblclick="startImportEdit(item, index, 'status')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'status'">
+                                            <select v-model="importEditValue" v-focus @change="saveImportEdit(item, index)" @blur="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none">
+                                                <option v-for="opt in dropdownOptions.status" :key="opt" :value="opt">{{ opt }}</option>
+                                            </select>
+                                        </template>
+                                        <template v-else>
+                                            <span :class="['px-2 py-0.5 rounded text-[10px] font-bold text-white', item.status === 'CONFIRMED' ? 'bg-[#0E84D8]' : 'bg-amber-500']">
+                                                {{ item.status }}
+                                            </span>
+                                        </template>
+                                    </td>
+
+                                    <!-- first_week -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'first_week')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'first_week'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.first_week || '-' }}</template>
+                                    </td>
+
+                                    <!-- second_week -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'second_week')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'second_week'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.second_week || '-' }}</template>
+                                    </td>
+
+                                    <!-- third_week -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'third_week')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'third_week'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.third_week || '-' }}</template>
+                                    </td>
+
+                                    <!-- fourth_week -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'fourth_week')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'fourth_week'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.fourth_week || '-' }}</template>
+                                    </td>
+
+                                    <!-- location -->
+                                    <td class="p-2.5 border-r border-gray-200 cursor-text" @dblclick="startImportEdit(item, index, 'location')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'location'">
+                                            <select v-model="importEditValue" v-focus @change="saveImportEdit(item, index)" @blur="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none">
+                                                <option v-for="opt in dropdownOptions.location" :key="opt" :value="opt">{{ opt }}</option>
+                                            </select>
+                                        </template>
+                                        <template v-else>{{ item.location || '-' }}</template>
+                                    </td>
+
+                                    <!-- doctor -->
+                                    <td class="p-2.5 text-gray-700 cursor-text" @dblclick="startImportEdit(item, index, 'doctor')">
+                                        <template v-if="importEditing.index === index && importEditing.key === 'doctor'">
+                                            <input type="text" v-model="importEditValue" v-focus @blur="saveImportEdit(item, index)" @keyup.enter="saveImportEdit(item, index)" @keyup.esc="cancelImportEdit" class="w-full rounded border-[#0E84D8] bg-white px-2 py-1 text-xs text-gray-900 shadow-sm ring-1 ring-inset ring-[#0E84D8] focus:outline-none" />
+                                        </template>
+                                        <template v-else>{{ item.doctor || '-' }}</template>
+                                    </td>
+                                </tr>
+                                <tr v-if="importedRecalls.length === 0">
+                                    <td colspan="14" class="py-8 text-center text-gray-400">No records parsed from PDF.</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MonthlyRecall;
+use App\Models\PatientTracker;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -28,7 +29,7 @@ class MonthlyRecallController extends Controller
             'patient_num' => 'nullable|string|max:255',
             'name' => 'required|string|max:255',
             'contact' => 'required|string|max:255',
-            'details' => 'required|string|max:255',
+            'details' => 'nullable|string|max:255',
             'status' => 'required|in:CONFIRMED,FOR FOLLOW UP,NP Not Schedul',
             'location' => 'nullable|string|max:255',
             'doctor' => 'nullable|string|max:255',
@@ -44,15 +45,15 @@ class MonthlyRecallController extends Controller
         return redirect()->back()->with('success', 'Recall entry added successfully.');
     }
 
-    public function update(Request $request, MonthlyRecall$monthlyRecall)
+    public function update(Request $request, MonthlyRecall $monthlyRecall)
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'year' => 'sometimes|integer',
             'month' => 'sometimes|string|max:255',
             'patient_num' => 'nullable|string|max:255',
             'name' => 'sometimes|string|max:255',
             'contact' => 'sometimes|string|max:255',
-            'details' => 'sometimes|string|max:255',
+            'details' => 'nullable|string|max:255',
             'status' => 'sometimes|in:CONFIRMED,FOR FOLLOW UP,NP Not Schedul',
             'location' => 'nullable|string|max:255',
             'doctor' => 'nullable|string|max:255',
@@ -80,7 +81,7 @@ class MonthlyRecallController extends Controller
             'recalls.*.patient_num' => 'nullable|string|max:255',
             'recalls.*.name' => 'required|string|max:255',
             'recalls.*.contact' => 'required|string|max:255',
-            'recalls.*.details' => 'required|string|max:255',
+            'recalls.*.details' => 'nullable|string|max:255',
             'recalls.*.status' => 'required|in:CONFIRMED,FOR FOLLOW UP,NP Not Schedul',
             'recalls.*.location' => 'nullable|string|max:255',
             'recalls.*.doctor' => 'nullable|string|max:255',
@@ -92,7 +93,7 @@ class MonthlyRecallController extends Controller
         ]);
 
         foreach ($validated['recalls'] as $recallData) {
-            // Prevent duplicates: Match by patient_num, year, and month if patient_num exists
+            // Prevent duplicates in Monthly Recall: Match by patient_num, year, and month if patient_num exists
             if (!empty($recallData['patient_num'])) {
                 MonthlyRecall::updateOrCreate(
                     [
@@ -103,7 +104,6 @@ class MonthlyRecallController extends Controller
                     $recallData
                 );
             } else {
-                // Fallback for records without patient number
                 MonthlyRecall::create($recallData);
             }
         }

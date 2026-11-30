@@ -46,7 +46,9 @@ class AdminController extends Controller
      */
     public function showSignUp()
     {
-        return Inertia::render('Admin/SignUp');
+        return Inertia::render('Admin/SignUp', [
+            'defaultRole' => env('REGISTRATION_ROLE', 'user'), // <-- Pass .env flag
+        ]);
     }
 
     /**
@@ -58,12 +60,14 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.Admin::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'role' => ['required', 'string', 'in:user,admin,superadmin'], // <-- Validate role
         ]);
 
         $admin = Admin::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => $request->role, // <-- Save role
         ]);
 
         Auth::guard('admin')->login($admin);

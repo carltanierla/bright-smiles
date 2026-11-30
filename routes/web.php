@@ -4,6 +4,11 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\MonthlyRecallController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\LeaveApplicationController;
+use App\Http\Controllers\TimeClockController;
+use App\Http\Controllers\ClinicScheduleEventController;
+use App\Http\Controllers\PerformanceLogController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -48,6 +53,60 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/monthly-recalls', [MonthlyRecallController::class, 'store'])->name('monthly-recalls.store');
         Route::put('/monthly-recalls/{monthlyRecall}', [MonthlyRecallController::class, 'update'])->name('monthly-recalls.update');
         Route::post('/monthly-recalls/bulk', [MonthlyRecallController::class, 'bulkStore'])->name('monthly-recalls.bulk');
+
+
+        // Skills & Courses Routes
+        Route::get('/skills-courses', [CourseController::class, 'index'])->name('admin.skills-courses');
+        Route::post('/courses', [CourseController::class, 'storeCourse']);
+        Route::delete('/courses/{course}', [CourseController::class, 'destroyCourse']);
+        
+        Route::post('/courses/{course}/chapters', [CourseController::class, 'storeChapter']);
+        Route::put('/chapters/{chapter}', [CourseController::class, 'updateChapter']);       // Added route for updating chapters
+        Route::delete('/chapters/{chapter}', [CourseController::class, 'deleteChapter']);   // Added route for deleting chapters
+
+        Route::post('/chapters/{chapter}/lessons', [CourseController::class, 'storeLesson']);
+        Route::put('/lessons/{lesson}', [CourseController::class, 'updateLesson']);         // Added route for updating lessons
+        Route::delete('/lessons/{lesson}', [CourseController::class, 'deleteLesson']);     // Added route for deleting lessons
+
+        Route::post('/lessons/{lesson}/quiz', [CourseController::class, 'storeQuiz']);
+        Route::post('/lessons/{lesson}/comments', [CourseController::class, 'storeComment']);
+        Route::delete('/lesson-comments/{comment}', [CourseController::class, 'deleteComment']); // Added route for deleting comments
+        Route::post('/quizzes/{quiz}/submit', [CourseController::class, 'submitQuiz']);
+
+        Route::get('/time-clock', function () {
+            return Inertia::render('Admin/TimeClock');
+        })->name('admin.time-clock');
+
+        Route::get('/calendar', [ClinicScheduleEventController::class, 'index'])->name('calendar.index');
+        Route::post('/calendar', [ClinicScheduleEventController::class, 'store'])->name('calendar.store');
+        Route::put('/calendar/{calendarEvent}', [ClinicScheduleEventController::class, 'update'])->name('calendar.update');
+        Route::delete('/calendar/{calendarEvent}', [ClinicScheduleEventController::class, 'destroy'])->name('calendar.destroy');
+
+        Route::get('/time-clock', [LeaveApplicationController::class, 'index'])->name('admin.time-clock');
+
+
+        Route::get('/kpi-monitoring', function () {
+            return Inertia::render('Admin/KpiMonitoring');
+        })->name('admin.kpi-monitoring');
+
+        Route::get('/kpi-monitoring', [PerformanceLogController::class, 'index'])
+        ->name('kpi-monitoring.index');
+        Route::post('/kpi-monitoring', [PerformanceLogController::class, 'store'])
+        ->name('kpi-monitoring.store');
+        Route::put('/kpi-monitoring/{performanceLog}', [PerformanceLogController::class, 'update'])
+        ->name('kpi-monitoring.update');
+        Route::delete('/kpi-monitoring/{performanceLog}', [PerformanceLogController::class, 'destroy'])
+        ->name('kpi-monitoring.destroy');
+ 
+        // Leave Applications
+        Route::post('/leave-applications', [LeaveApplicationController::class, 'store'])->name('leave.store');
+        Route::patch('/leave-applications/{leaveApplication}/status', [LeaveApplicationController::class, 'updateStatus'])->name('leave.status');
+        Route::delete('/leave-applications/{leaveApplication}', [LeaveApplicationController::class, 'destroy'])->name('leave.destroy');
+
+        // Inside auth:admin group:
+        Route::get('/time-clock', [TimeClockController::class, 'index'])->name('admin.time-clock');
+        Route::post('/time-clock/punch', [TimeClockController::class, 'punch'])->name('time-clock.punch');
+        Route::post('/timesheets', [TimeClockController::class, 'storeTimesheet'])->name('timesheets.store');
 
     });
 });

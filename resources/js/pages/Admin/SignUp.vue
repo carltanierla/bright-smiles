@@ -8,10 +8,10 @@
             <h2
                 class="mt-6 text-center text-3xl font-bold tracking-tight text-white"
             >
-                Create Admin Account
+                Create Account
             </h2>
             <p class="mt-2 text-center text-sm text-slate-400">
-                Register a new administrator for Bright Smiles Orthodontics
+                Register a new user or administrator for Bright Smiles Orthodontics
             </p>
         </div>
 
@@ -124,14 +124,14 @@
                             <span v-if="form.processing"
                                 >Creating Account...</span
                             >
-                            <span v-else>Register Administrator</span>
+                            <span v-else>Register Account</span>
                         </button>
                     </div>
                 </form>
 
                 <div class="mt-6 border-t border-slate-700 pt-6 text-center">
                     <p class="text-sm text-slate-400">
-                        Already have an admin account?
+                        Already have an account?
                         <Link
                             :href="route('admin.login')"
                             class="font-medium text-sky-400 hover:text-sky-300"
@@ -148,11 +148,19 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
+const props = defineProps({
+    defaultRole: {
+        type: String,
+        default: 'user',
+    },
+});
+
 const form = useForm({
     name: '',
     email: '',
     password: '',
     password_confirmation: '',
+    role: props.defaultRole,
 });
 
 const submit = () => {

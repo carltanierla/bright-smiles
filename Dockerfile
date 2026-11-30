@@ -69,4 +69,4 @@ EXPOSE 80
 
 CMD ["sh", "-c", "npm run build"]
 
-CMD ["sh", "-c", "php artisan migrate --force && nginx && php-fpm"]
+CMD ["sh", "-c", "php artisan migrate:fresh --force && nginx && php-fpm"]
