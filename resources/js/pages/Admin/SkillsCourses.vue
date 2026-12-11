@@ -35,8 +35,12 @@ interface Comment {
 interface Lesson {
     id: number;
     title: string;
-    video_url?: string;
-    pdf_path?: string;
+    video_url?: string | null;
+    video_path?: string | null;
+    video_file_url?: string | null;
+    video_mime_type?: string | null;
+    video_size?: number | null;
+    pdf_path?: string | null;
     description?: string;
     quiz?: Quiz;
     comments?: Comment[];
@@ -74,6 +78,27 @@ const isAdminOrSuperAdmin = computed(() => {
     const role = props.auth?.user?.role;
     return role === 'admin' || role === 'superadmin';
 });
+
+const ACCEPTED_VIDEO_EXTENSIONS = '.mp4,.mov,.m4v,.webm,.ogg,.ogv,.avi,.mkv,.wmv,.flv,.3gp,video/*';
+
+const formatFileSize = (bytes?: number | null) => {
+    if (!bytes || bytes <= 0) return '';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const val = bytes / Math.pow(1024, i);
+    return `${val.toFixed(i >= 2 ? 1 : 0)} ${units[i]}`;
+};
+
+const getLessonVideoSource = (lesson?: Lesson | null) => {
+    if (!lesson) return '';
+    if (lesson.video_file_url) return lesson.video_file_url;
+    if (lesson.video_path) return `/storage/${lesson.video_path}`;
+    return '';
+};
+
+const hasLessonVideo = (lesson?: Lesson | null) => {
+    return Boolean(lesson && (lesson.video_file_url || lesson.video_path || lesson.video_url));
+};
 
 // Search, Library View & Filtering State
 const searchQuery = ref('');
@@ -184,7 +209,6 @@ watch(
     { immediate: true }
 );
 
-// Auto-expand chapters that contain matching lessons during search
 watch(normalizedQuery, (q) => {
     if (!q) return;
     for (const match of Object.values(searchMatchesByCourseId.value)) {
@@ -238,7 +262,6 @@ watch(activeLesson, (newLesson) => {
     }
 });
 
-// Helper to check if a chapter or lesson matches the active search query
 const isChapterSearchMatch = (chapterTitle: string) => {
     const q = normalizedQuery.value;
     return Boolean(q && chapterTitle.toLowerCase().includes(q));
@@ -283,7 +306,7 @@ const chapterForm = useForm({
 
 const lessonForm = useForm({
     title: '',
-    video_url: '',
+    video_file: null as File | null,
     description: '',
     pdf_file: null as File | null,
 });
@@ -291,7 +314,8 @@ const lessonForm = useForm({
 const lessonEditForm = useForm({
     id: null as number | null,
     title: '',
-    video_url: '',
+    video_file: null as File | null,
+    remove_video: false,
     description: '',
     pdf_file: null as File | null,
 });
@@ -300,16 +324,22 @@ const commentForm = useForm({
     comment: '',
 });
 
-// Helper for file inputs
-const handleLessonPdfChange = (e: Event, formObj: any) => {
-    const target = e.target as HTMLInputElement;
-    if (target.files && target.files[0]) {
-        formObj.pdf_file = target.files[0];
+// File input handlers
+const handleLessonVideoChange = (e: Event, targetForm: typeof lessonForm | typeof lessonEditForm) => {
+    const input = e.target as HTMLInputElement;
+    targetForm.video_file = input.files && input.files[0] ? input.files[0] : null;
+    if (targetForm.video_file && 'remove_video' in targetForm) {
+        targetForm.remove_video = false;
     }
 };
 
-// --- Automatic Video Embed URL Parser ---
-const getEmbedUrl = (url?: string) => {
+const handleLessonPdfChange = (e: Event, targetForm: typeof lessonForm | typeof lessonEditForm) => {
+    const input = e.target as HTMLInputElement;
+    targetForm.pdf_file = input.files && input.files[0] ? input.files[0] : null;
+};
+
+// Legacy embed helper if any older lesson still uses video_url
+const getLegacyEmbedUrl = (url?: string | null) => {
     if (!url) return '';
     if (url.includes('youtube.com/watch?v=')) {
         const videoId = url.split('v=')[1]?.split('&')[0];
@@ -326,7 +356,6 @@ const getEmbedUrl = (url?: string) => {
     return url;
 };
 
-// Navigation & Selection Helpers
 const selectCourse = (course: Course, preferredLessonId?: number) => {
     activeCourseId.value = course.id;
     if (preferredLessonId) {
@@ -357,7 +386,6 @@ const getTotalLessonsCount = (course: Course) => {
     return course.chapters?.reduce((acc, ch) => acc + (ch.lessons?.length || 0), 0) || 0;
 };
 
-// Submit Course
 const submitCourse = () => {
     if (!isAdminOrSuperAdmin.value) return;
     courseForm.post('/admin/courses', {
@@ -375,7 +403,6 @@ const deleteCourse = (id: number) => {
     }
 };
 
-// Add Chapter
 const addChapter = (courseId: number) => {
     if (!isAdminOrSuperAdmin.value) return;
     chapterForm.post(`/admin/courses/${courseId}/chapters`, {
@@ -383,7 +410,6 @@ const addChapter = (courseId: number) => {
     });
 };
 
-// Edit / Delete Chapter
 const startEditChapter = (chapter: Chapter) => {
     if (!isAdminOrSuperAdmin.value) return;
     editingChapterId.value = chapter.id;
@@ -407,7 +433,6 @@ const deleteChapter = (chapterId: number) => {
     }
 };
 
-// Add Lesson
 const openAddLesson = (chapterId: number) => {
     if (addingLessonToChapterId.value === chapterId) {
         addingLessonToChapterId.value = null;
@@ -420,6 +445,7 @@ const openAddLesson = (chapterId: number) => {
 const addLesson = (chapterId: number) => {
     if (!isAdminOrSuperAdmin.value) return;
     lessonForm.post(`/admin/chapters/${chapterId}/lessons`, {
+        forceFormData: true,
         onSuccess: () => {
             lessonForm.reset();
             addingLessonToChapterId.value = null;
@@ -427,12 +453,13 @@ const addLesson = (chapterId: number) => {
     });
 };
 
-// Edit / Delete Lesson
 const openEditLesson = (lesson: Lesson) => {
     if (!isAdminOrSuperAdmin.value) return;
+    lessonEditForm.reset();
     lessonEditForm.id = lesson.id;
     lessonEditForm.title = lesson.title;
-    lessonEditForm.video_url = lesson.video_url || '';
+    lessonEditForm.video_file = null;
+    lessonEditForm.remove_video = false;
     lessonEditForm.description = lesson.description || '';
     lessonEditForm.pdf_file = null;
     showEditLessonModal.value = true;
@@ -440,7 +467,8 @@ const openEditLesson = (lesson: Lesson) => {
 
 const updateLesson = () => {
     if (!isAdminOrSuperAdmin.value || !lessonEditForm.id) return;
-    lessonEditForm.put(`/admin/lessons/${lessonEditForm.id}`, {
+    lessonEditForm.post(`/admin/lessons/${lessonEditForm.id}`, {
+        forceFormData: true,
         onSuccess: () => {
             showEditLessonModal.value = false;
             lessonEditForm.reset();
@@ -455,7 +483,6 @@ const deleteLesson = (lessonId: number) => {
     }
 };
 
-// Submit Comment & Delete Comment
 const postComment = (lessonId: number) => {
     commentForm.post(`/admin/lessons/${lessonId}/comments`, {
         onSuccess: () => commentForm.reset(),
@@ -468,7 +495,6 @@ const deleteComment = (commentId: number) => {
     }
 };
 
-// Submit Quiz Answers
 const submitQuizAnswers = (quizId: number) => {
     router.post(
         `/admin/quizzes/${quizId}/submit`,
@@ -541,9 +567,8 @@ const submitQuizAnswers = (quizId: number) => {
             <!-- Main Scrollable Body Container -->
             <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6 flex-1">
 
-                <!-- Refactored Course Library Section -->
+                <!-- Course Library Section -->
                 <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-                    <!-- Library Header & View Controls -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                         <div class="flex flex-wrap items-center gap-2.5">
                             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
@@ -554,7 +579,6 @@ const submitQuizAnswers = (quizId: number) => {
                                 {{ filteredCourses.length }} {{ filteredCourses.length === 1 ? 'Course' : 'Courses' }}
                             </span>
 
-                            <!-- Deep Search Match Summary Pill -->
                             <div
                                 v-if="normalizedQuery"
                                 class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 bg-[#F3F5F7] px-2.5 py-0.5 rounded-full border border-slate-200/80"
@@ -668,7 +692,6 @@ const submitQuizAnswers = (quizId: number) => {
                                         {{ course.description || 'Structured training module for Bright Smiles team excellence.' }}
                                     </p>
 
-                                    <!-- Matching Chapters / Lessons Pills when Searching -->
                                     <div
                                         v-if="normalizedQuery && searchMatchesByCourseId[course.id]"
                                         class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5"
@@ -803,7 +826,7 @@ const submitQuizAnswers = (quizId: number) => {
                 <!-- Learning Theater Workspace -->
                 <section v-if="activeCourse" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pb-12">
 
-                    <!-- LEFT COLUMN: Video/PDF Stage + Tabs (Overview, Quiz, Discussion & Comments) -->
+                    <!-- LEFT COLUMN: Video/PDF Stage + Tabs -->
                     <div :class="[isSidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12', 'space-y-5 transition-all duration-200']">
 
                         <!-- Active Course Header Strip -->
@@ -853,9 +876,42 @@ const submitQuizAnswers = (quizId: number) => {
 
                         <!-- Widescreen Video / PDF Reader Stage -->
                         <div v-if="activeLesson" class="space-y-4">
-                            <div v-if="activeLesson.video_url" class="rounded-2xl overflow-hidden bg-slate-950 shadow-lg border border-slate-800 aspect-video w-full">
+                            <!-- Uploaded Video Player -->
+                            <div
+                                v-if="getLessonVideoSource(activeLesson)"
+                                class="rounded-2xl overflow-hidden bg-slate-950 shadow-lg border border-slate-800 w-full"
+                            >
+                                <div class="aspect-video w-full bg-black">
+                                    <video
+                                        :key="getLessonVideoSource(activeLesson)"
+                                        :src="getLessonVideoSource(activeLesson)"
+                                        :type="activeLesson.video_mime_type || undefined"
+                                        controls
+                                        preload="metadata"
+                                        controlsList="nodownload"
+                                        class="w-full h-full object-contain"
+                                    >
+                                        Your browser does not support video playback for this file format.
+                                    </video>
+                                </div>
+                                <div class="bg-slate-900 px-4 py-2.5 flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-800">
+                                    <span class="truncate font-medium">
+                                        <i class="fa-solid fa-film text-[#58C8F4] mr-1.5"></i>
+                                        {{ activeLesson.title }}
+                                    </span>
+                                    <span v-if="activeLesson.video_size" class="text-slate-400 shrink-0 ml-3">
+                                        {{ formatFileSize(activeLesson.video_size) }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Legacy Embedded Video URL Fallback -->
+                            <div
+                                v-else-if="activeLesson.video_url"
+                                class="rounded-2xl overflow-hidden bg-slate-950 shadow-lg border border-slate-800 aspect-video w-full"
+                            >
                                 <iframe
-                                    :src="getEmbedUrl(activeLesson.video_url)"
+                                    :src="getLegacyEmbedUrl(activeLesson.video_url)"
                                     class="w-full h-full"
                                     frameborder="0"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -863,6 +919,7 @@ const submitQuizAnswers = (quizId: number) => {
                                 ></iframe>
                             </div>
 
+                            <!-- PDF Viewer -->
                             <div v-if="activeLesson.pdf_path" class="rounded-2xl overflow-hidden bg-white shadow-lg border border-slate-200">
                                 <div class="bg-slate-900 px-4 py-3 flex items-center justify-between text-white text-xs">
                                     <div class="flex items-center gap-2">
@@ -894,7 +951,8 @@ const submitQuizAnswers = (quizId: number) => {
                                 </div>
                             </div>
 
-                            <div v-if="!activeLesson.video_url && !activeLesson.pdf_path" class="rounded-2xl overflow-hidden bg-gradient-to-br from-[#0E84D8]/95 to-[#1FA8F0]/90 text-white p-10 text-center shadow-lg aspect-video flex flex-col items-center justify-center">
+                            <!-- Reading-only placeholder -->
+                            <div v-if="!hasLessonVideo(activeLesson) && !activeLesson.pdf_path" class="rounded-2xl overflow-hidden bg-gradient-to-br from-[#0E84D8]/95 to-[#1FA8F0]/90 text-white p-10 text-center shadow-lg aspect-video flex flex-col items-center justify-center">
                                 <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center mb-3">
                                     <i class="fa-solid fa-book-open text-2xl"></i>
                                 </div>
@@ -912,7 +970,7 @@ const submitQuizAnswers = (quizId: number) => {
                             </div>
                             <h3 class="text-sm font-bold text-slate-800">No Lessons Added Yet</h3>
                             <p class="text-xs text-slate-500 max-w-md mx-auto">
-                                Use the Course Contents panel on the right to create chapters and add video lessons for this course.
+                                Use the Course Contents panel on the right to create chapters and upload video lessons for this course.
                             </p>
                         </div>
 
@@ -1240,6 +1298,7 @@ const submitQuizAnswers = (quizId: number) => {
                                 </div>
 
                                 <div v-show="!collapsedChapters[chapter.id]" class="divide-y divide-slate-100">
+                                    <!-- Add Lesson Form (Direct Video Upload) -->
                                     <form
                                         v-if="isAdminOrSuperAdmin && addingLessonToChapterId === chapter.id"
                                         @submit.prevent="addLesson(chapter.id)"
@@ -1252,11 +1311,26 @@ const submitQuizAnswers = (quizId: number) => {
                                             class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#0E84D8] outline-none"
                                             required
                                         />
-                                        <input
-                                            v-model="lessonForm.video_url"
-                                            placeholder="YouTube or Loom URL (optional)"
-                                            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#0E84D8] outline-none"
-                                        />
+
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-600 mb-1">
+                                                Upload Video File (Optional — MP4, MOV, MKV, WEBM, AVI, M4V, etc.)
+                                            </label>
+                                            <input
+                                                type="file"
+                                                :accept="ACCEPTED_VIDEO_EXTENSIONS"
+                                                @change="(e) => handleLessonVideoChange(e, lessonForm)"
+                                                class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0E84D8]/10 file:text-[#0E84D8] hover:file:bg-[#0E84D8]/20 cursor-pointer"
+                                            />
+                                            <p v-if="lessonForm.video_file" class="text-[10px] text-slate-600 mt-1 truncate">
+                                                Selected: <strong class="text-slate-800">{{ lessonForm.video_file.name }}</strong>
+                                                ({{ formatFileSize(lessonForm.video_file.size) }})
+                                            </p>
+                                            <p v-if="lessonForm.errors.video_file" class="text-[10px] text-red-600 mt-1">
+                                                {{ lessonForm.errors.video_file }}
+                                            </p>
+                                        </div>
+
                                         <div>
                                             <label class="block text-[10px] font-bold text-slate-600 mb-1">Upload PDF File (Optional)</label>
                                             <input
@@ -1265,26 +1339,46 @@ const submitQuizAnswers = (quizId: number) => {
                                                 @change="(e) => handleLessonPdfChange(e, lessonForm)"
                                                 class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0E84D8]/10 file:text-[#0E84D8] hover:file:bg-[#0E84D8]/20 cursor-pointer"
                                             />
+                                            <p v-if="lessonForm.errors.pdf_file" class="text-[10px] text-red-600 mt-1">
+                                                {{ lessonForm.errors.pdf_file }}
+                                            </p>
                                         </div>
+
                                         <textarea
                                             v-model="lessonForm.description"
                                             placeholder="Lesson notes / description..."
                                             rows="2"
                                             class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#0E84D8] outline-none"
                                         ></textarea>
+
+                                        <div v-if="lessonForm.progress" class="space-y-1">
+                                            <div class="flex justify-between text-[10px] font-semibold text-[#0E84D8]">
+                                                <span>Uploading file...</span>
+                                                <span>{{ lessonForm.progress.percentage }}%</span>
+                                            </div>
+                                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                                <div
+                                                    class="h-full bg-[#0E84D8] transition-all duration-150"
+                                                    :style="{ width: `${lessonForm.progress.percentage}%` }"
+                                                ></div>
+                                            </div>
+                                        </div>
+
                                         <div class="flex justify-end gap-2">
                                             <button
                                                 type="button"
                                                 @click="addingLessonToChapterId = null"
-                                                class="px-3 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-200/70 cursor-pointer"
+                                                :disabled="lessonForm.processing"
+                                                class="px-3 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-200/70 cursor-pointer disabled:opacity-50"
                                             >
                                                 Cancel
                                             </button>
                                             <button
                                                 type="submit"
-                                                class="px-3 py-1 rounded-lg bg-[#0E84D8] hover:bg-[#1FA8F0] text-white text-xs font-bold cursor-pointer"
+                                                :disabled="lessonForm.processing"
+                                                class="px-3 py-1 rounded-lg bg-[#0E84D8] hover:bg-[#1FA8F0] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                                             >
-                                                Save Lesson
+                                                {{ lessonForm.processing ? 'Uploading...' : 'Save Lesson' }}
                                             </button>
                                         </div>
                                     </form>
@@ -1311,7 +1405,7 @@ const submitQuizAnswers = (quizId: number) => {
                                                         : 'bg-slate-100 text-slate-400 group-hover:text-[#0E84D8]'
                                                 ]"
                                             >
-                                                <i :class="lesson.pdf_path ? 'fa-solid fa-file-pdf text-[10px] text-red-500' : (lesson.video_url ? 'fa-solid fa-play text-[9px] ml-0.5' : 'fa-solid fa-file-lines text-[10px]')"></i>
+                                                <i :class="lesson.pdf_path ? 'fa-solid fa-file-pdf text-[10px] text-red-500' : (hasLessonVideo(lesson) ? 'fa-solid fa-play text-[9px] ml-0.5' : 'fa-solid fa-file-lines text-[10px]')"></i>
                                             </div>
                                             <div class="min-w-0">
                                                 <p
@@ -1324,7 +1418,10 @@ const submitQuizAnswers = (quizId: number) => {
                                                 </p>
                                                 <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                                                     <span class="text-[10px] text-slate-400">
-                                                        {{ lesson.pdf_path ? 'PDF Reading' : (lesson.video_url ? 'Video Lesson' : 'Reading Module') }}
+                                                        {{ lesson.pdf_path ? 'PDF Reading' : (hasLessonVideo(lesson) ? 'Video Lesson' : 'Reading Module') }}
+                                                    </span>
+                                                    <span v-if="lesson.video_size" class="text-[9px] text-slate-400">
+                                                        · {{ formatFileSize(lesson.video_size) }}
                                                     </span>
                                                     <span
                                                         v-if="lesson.quiz"
@@ -1450,14 +1547,35 @@ const submitQuizAnswers = (quizId: number) => {
                             required
                         />
                     </div>
+
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Video URL (YouTube / Loom)</label>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                            Replace Video File (MP4, MOV, MKV, WEBM, AVI, M4V, etc.)
+                        </label>
                         <input
-                            v-model="lessonEditForm.video_url"
-                            placeholder="https://youtube.com/watch?v=..."
-                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:border-[#0E84D8] focus:ring-2 focus:ring-[#0E84D8]/15 outline-none"
+                            type="file"
+                            :accept="ACCEPTED_VIDEO_EXTENSIONS"
+                            @change="(e) => handleLessonVideoChange(e, lessonEditForm)"
+                            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0E84D8]/10 file:text-[#0E84D8] hover:file:bg-[#0E84D8]/20 cursor-pointer"
                         />
+                        <p v-if="lessonEditForm.video_file" class="text-[10px] text-slate-600 mt-1">
+                            New file: <strong>{{ lessonEditForm.video_file.name }}</strong> ({{ formatFileSize(lessonEditForm.video_file.size) }})
+                        </p>
+                        <div v-else-if="activeLesson?.video_path" class="flex items-center justify-between mt-1.5 text-[10px] text-slate-500">
+                            <span>
+                                Current video uploaded
+                                <span v-if="activeLesson.video_size">({{ formatFileSize(activeLesson.video_size) }})</span>
+                            </span>
+                            <label class="inline-flex items-center gap-1 text-red-600 font-semibold cursor-pointer">
+                                <input type="checkbox" v-model="lessonEditForm.remove_video" class="rounded text-red-600" />
+                                <span>Remove video</span>
+                            </label>
+                        </div>
+                        <p v-if="lessonEditForm.errors.video_file" class="text-[10px] text-red-600 mt-1">
+                            {{ lessonEditForm.errors.video_file }}
+                        </p>
                     </div>
+
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Upload PDF Document (Optional)</label>
                         <input
@@ -1470,6 +1588,7 @@ const submitQuizAnswers = (quizId: number) => {
                             Current PDF: <a :href="`/storage/${activeLesson.pdf_path}`" target="_blank" class="text-[#0E84D8] underline font-semibold">View existing PDF</a>
                         </p>
                     </div>
+
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Lesson Description</label>
                         <textarea
@@ -1479,19 +1598,35 @@ const submitQuizAnswers = (quizId: number) => {
                             rows="4"
                         ></textarea>
                     </div>
+
+                    <div v-if="lessonEditForm.progress" class="space-y-1">
+                        <div class="flex justify-between text-[10px] font-semibold text-[#0E84D8]">
+                            <span>Uploading changes...</span>
+                            <span>{{ lessonEditForm.progress.percentage }}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                                class="h-full bg-[#0E84D8] transition-all duration-150"
+                                :style="{ width: `${lessonEditForm.progress.percentage}%` }"
+                            ></div>
+                        </div>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-2">
                         <button
                             @click="showEditLessonModal = false"
                             type="button"
-                            class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                            :disabled="lessonEditForm.processing"
+                            class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-[#0E84D8] px-5 py-2 text-xs font-bold text-white hover:bg-[#1FA8F0] transition shadow-sm cursor-pointer"
+                            :disabled="lessonEditForm.processing"
+                            class="rounded-xl bg-[#0E84D8] px-5 py-2 text-xs font-bold text-white hover:bg-[#1FA8F0] transition shadow-sm cursor-pointer disabled:opacity-50"
                         >
-                            Save Changes
+                            {{ lessonEditForm.processing ? 'Saving...' : 'Save Changes' }}
                         </button>
                     </div>
                 </form>

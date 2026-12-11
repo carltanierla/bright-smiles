@@ -30,11 +30,13 @@ class PerformanceLog extends Model
         'follow_up_date',
         'status',
         'severity',
+        'attachments',
     ];
 
     protected $casts = [
         'review_date' => 'date:Y-m-d',
         'follow_up_date' => 'date:Y-m-d',
         'actionable_steps' => 'array',
+        'attachments' => 'array',
     ];
 }

@@ -9,11 +9,37 @@ use App\Models\Quiz;
 use App\Models\LessonComment;
 use App\Models\UserQuizAttempt;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class CourseController extends Controller
 {
+    private const ALLOWED_VIDEO_EXTENSIONS = [
+        'mp4', 'mov', 'm4v', 'webm', 'ogg', 'ogv', 'avi', 'mkv', 'wmv', 'flv', '3gp',
+    ];
+
+    // Max size in KB (2,097,152 KB = 2 GB). Adjust to fit your PHP & server limits.
+    private const MAX_VIDEO_SIZE_KB = 2097152;
+
+    private function videoDisk(): string
+    {
+        return config('filesystems.lesson_video_disk', 'public');
+    }
+
+    private function videoRules(bool $required = false): array
+    {
+        $presence = $required ? 'required' : 'nullable';
+
+        return [
+            $presence,
+            'file',
+            'max:' . self::MAX_VIDEO_SIZE_KB,
+            'extensions:' . implode(',', self::ALLOWED_VIDEO_EXTENSIONS),
+            'mimetypes:video/mp4,video/quicktime,video/x-m4v,video/webm,video/ogg,application/ogg,video/x-msvideo,video/x-matroska,video/x-ms-wmv,video/x-flv,video/3gpp,application/octet-stream',
+        ];
+    }
+
     private function authorizeAdmin()
     {
         $user = auth('admin')->user();
@@ -53,12 +79,17 @@ class CourseController extends Controller
         return redirect()->back()->with('success', 'Course created successfully.');
     }
 
-    // --- Delete Course & Entirety ---
     public function destroyCourse(Course $course)
     {
         $this->authorizeAdmin();
 
-        $course->delete(); // Cascades to chapters, lessons, quizzes, comments, etc.
+        $course->load('chapters.lessons');
+        foreach ($course->chapters as $chapter) {
+            foreach ($chapter->lessons as $lesson) {
+                $lesson->delete();
+            }
+        }
+        $course->delete();
 
         return redirect()->back()->with('success', 'Course and all its contents deleted successfully.');
     }
@@ -96,6 +127,10 @@ class CourseController extends Controller
     {
         $this->authorizeAdmin();
 
+        $chapter->load('lessons');
+        foreach ($chapter->lessons as $lesson) {
+            $lesson->delete();
+        }
         $chapter->delete();
 
         return redirect()->back()->with('success', 'Chapter deleted.');
@@ -107,10 +142,22 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'video_url' => 'nullable|url',
+            'video_file' => $this->videoRules(false),
             'description' => 'nullable|string',
-            'pdf_file' => 'nullable|file|mimes:pdf|max:10240', // Max 10MB PDF
+            'pdf_file' => 'nullable|file|mimes:pdf|max:20480', // Max 20MB PDF
         ]);
+
+        $disk = $this->videoDisk();
+        $videoPath = null;
+        $videoMime = null;
+        $videoSize = null;
+
+        if ($request->hasFile('video_file')) {
+            $file = $request->file('video_file');
+            $videoPath = $file->store("lessons/videos/chapter-{$chapter->id}", $disk);
+            $videoMime = $file->getClientMimeType();
+            $videoSize = $file->getSize();
+        }
 
         $pdfPath = null;
         if ($request->hasFile('pdf_file')) {
@@ -119,7 +166,10 @@ class CourseController extends Controller
 
         $chapter->lessons()->create([
             'title' => $validated['title'],
-            'video_url' => $validated['video_url'] ?? null,
+            'video_url' => null,
+            'video_path' => $videoPath,
+            'video_mime_type' => $videoMime,
+            'video_size' => $videoSize,
             'pdf_path' => $pdfPath,
             'description' => $validated['description'] ?? null,
             'sort_order' => $chapter->lessons()->count() + 1,
@@ -134,21 +184,42 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'video_url' => 'nullable|url',
+            'video_file' => $this->videoRules(false),
+            'remove_video' => 'nullable|boolean',
             'description' => 'nullable|string',
-            'pdf_file' => 'nullable|file|mimes:pdf|max:10240',
+            'pdf_file' => 'nullable|file|mimes:pdf|max:20480',
         ]);
+
+        $disk = $this->videoDisk();
 
         $data = [
             'title' => $validated['title'],
-            'video_url' => $validated['video_url'] ?? null,
             'description' => $validated['description'] ?? null,
         ];
 
+        if ($request->hasFile('video_file')) {
+            if ($lesson->video_path && Storage::disk($disk)->exists($lesson->video_path)) {
+                Storage::disk($disk)->delete($lesson->video_path);
+            }
+
+            $file = $request->file('video_file');
+            $data['video_url'] = null;
+            $data['video_path'] = $file->store("lessons/videos/chapter-{$lesson->chapter_id}", $disk);
+            $data['video_mime_type'] = $file->getClientMimeType();
+            $data['video_size'] = $file->getSize();
+        } elseif (!empty($validated['remove_video'])) {
+            if ($lesson->video_path && Storage::disk($disk)->exists($lesson->video_path)) {
+                Storage::disk($disk)->delete($lesson->video_path);
+            }
+            $data['video_url'] = null;
+            $data['video_path'] = null;
+            $data['video_mime_type'] = null;
+            $data['video_size'] = null;
+        }
+
         if ($request->hasFile('pdf_file')) {
-            // Delete old PDF file if it exists
-            if ($lesson->pdf_path && \Storage::disk('public')->exists($lesson->pdf_path)) {
-                \Storage::disk('public')->delete($lesson->pdf_path);
+            if ($lesson->pdf_path && Storage::disk('public')->exists($lesson->pdf_path)) {
+                Storage::disk('public')->delete($lesson->pdf_path);
             }
             $data['pdf_path'] = $request->file('pdf_file')->store('lessons/pdfs', 'public');
         }
@@ -230,7 +301,7 @@ class CourseController extends Controller
     public function submitQuiz(Request $request, Quiz $quiz)
     {
         $validated = $request->validate([
-            'answers' => 'required|array', 
+            'answers' => 'required|array',
         ]);
 
         $questions = $quiz->questions;

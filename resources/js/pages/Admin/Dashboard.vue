@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import AdminLayout from '@/Components/AdminLayout.vue';
 
@@ -10,7 +10,6 @@ const tasks = computed(() => (page.props.auth as any)?.tasks || []);
 const users = ref<any[]>([]);
 const searchQuery = ref('');
 const isLoading = ref(true);
-const isProfileMenuOpen = ref(false); // Used for new profile menu
 
 // Image Lightbox Modal State
 const previewImage = ref<string | null>(null);
@@ -307,17 +306,6 @@ const photoFields = {
     referral: 'Picture of your referral (if you have one)',
 };
 
-// Profile Menu Handlers
-const editProfile = () => {
-    isProfileMenuOpen.value = false;
-    router.visit('/admin/profile');
-};
-
-const logout = () => {
-    isProfileMenuOpen.value = false;
-    router.post('/admin/logout');
-};
-
 const fetchCustomers = async () => {
     isLoading.value = true;
 
@@ -344,19 +332,17 @@ const closeAllDropdowns = () => {
     isSortOpen.value = false;
     isColumnsOpen.value = false;
     isActionsOpen.value = false;
-    isProfileMenuOpen.value = false;
     isSidebarActionMenuOpen.value = false; // Close kebab menu on outside click
 };
 
 const toggleDropdown = (
-    menu: 'filter' | 'sort' | 'columns' | 'actions' | 'profile',
+    menu: 'filter' | 'sort' | 'columns' | 'actions',
 ) => {
     const currentState = {
         filter: isFilterOpen.value,
         sort: isSortOpen.value,
         columns: isColumnsOpen.value,
         actions: isActionsOpen.value,
-        profile: isProfileMenuOpen.value,
     }[menu];
 
     closeAllDropdowns();
@@ -375,10 +361,6 @@ const toggleDropdown = (
 
     if (menu === 'actions') {
         isActionsOpen.value = !currentState;
-    }
-
-    if (menu === 'profile') {
-        isProfileMenuOpen.value = !currentState;
     }
 };
 
@@ -1926,65 +1908,6 @@ const filteredUsers = computed(() => {
                                     class="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-gray-50 disabled:opacity-50"
                                 >
                                     Mark as Downloaded
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Profile Circle Menu Dropdown -->
-                        <div
-                            class="relative-dropdown relative ml-2 border-l border-gray-200 pl-4"
-                        >
-                            <button
-                                @click="toggleDropdown('profile')"
-                                class="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E84D8]/10 text-[#0E84D8] shadow-sm transition hover:bg-[#0E84D8]/20 focus:outline-none focus:ring-2 focus:ring-[#0E84D8] focus:ring-offset-2"
-                            >
-                                <span class="text-sm font-bold">A</span>
-                            </button>
-
-                            <div
-                                v-if="isProfileMenuOpen"
-                                class="absolute right-0 z-30 mt-2 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-xl"
-                            >
-                                <button
-                                    @click="editProfile"
-                                    class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                                >
-                                    <svg
-                                        class="h-4 w-4 text-gray-500"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                        ></path>
-                                    </svg>
-                                    Edit Profile
-                                </button>
-                                <div
-                                    class="my-1 border-t border-gray-100"
-                                ></div>
-                                <button
-                                    @click="logout"
-                                    class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                                >
-                                    <svg
-                                        class="h-4 w-4 text-red-500"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                                        ></path>
-                                    </svg>
-                                    Logout
                                 </button>
                             </div>
                         </div>

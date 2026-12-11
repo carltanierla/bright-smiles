@@ -491,6 +491,396 @@ const formatCurrency = (val: number) => {
         minimumFractionDigits: 2,
     }).format(val || 0);
 };
+
+const escapeHtml = (value: unknown) => {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+};
+
+const printTimesheet = (sheet: TimesheetRecord) => {
+    const printWindow = window.open('', '_blank', 'width=960,height=720');
+    if (!printWindow) {
+        triggerToast('Please allow pop-ups in your browser to print the timesheet.');
+        return;
+    }
+
+    const entriesRowsHtml =
+        sheet.entries && sheet.entries.length > 0
+            ? sheet.entries
+                  .map(entry => {
+                      const isLeave = String(entry.clock_in || '').toUpperCase().includes('LEAVE');
+                      return `
+                          <tr>
+                              <td>${escapeHtml(entry.date)}</td>
+                              <td class="${isLeave ? 'leave-cell' : ''}">${escapeHtml(entry.clock_in)}</td>
+                              <td>${escapeHtml(entry.break_out)}</td>
+                              <td>${escapeHtml(entry.break_in)}</td>
+                              <td>${escapeHtml(entry.clock_out)}</td>
+                              <td class="bold">${escapeHtml(entry.total_hours)}</td>
+                          </tr>
+                      `;
+                  })
+                  .join('')
+            : `
+                <tr>
+                    <td colspan="6" class="empty-row">No daily shift rows recorded for this payroll period.</td>
+                </tr>
+            `;
+
+    const hourlyRateRowHtml = isPrivileged.value
+        ? `
+            <div class="pay-row">
+                <span>Hourly Rate</span>
+                <span class="mono bold blue">${escapeHtml(formatCurrency(sheet.hourly_rate))}</span>
+            </div>
+        `
+        : '';
+
+    const hourlyRateHeaderHtml = isPrivileged.value
+        ? `
+            <div class="info-row">
+                <span class="label blue">Hourly Rate (Admin/Superadmin)</span>
+                <span class="mono bold">${escapeHtml(formatCurrency(sheet.hourly_rate))}</span>
+            </div>
+        `
+        : '';
+
+    const overtimePayHtml =
+        isPrivileged.value && sheet.overtime_pay !== undefined
+            ? `<div class="ot-pay">OT Pay: ${escapeHtml(formatCurrency(sheet.overtime_pay))}</div>`
+            : '';
+
+    const html = `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8" />
+            <title>Timesheet - ${escapeHtml(sheet.employee_name)}</title>
+            <style>
+                * { box-sizing: border-box; }
+                body {
+                    font-family: Arial, Helvetica, sans-serif;
+                    color: #0f172a;
+                    margin: 0;
+                    padding: 24px;
+                    background: #ffffff;
+                }
+                .sheet-container {
+                    max-width: 900px;
+                    margin: 0 auto;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 12px;
+                    overflow: hidden;
+                }
+                .header-top {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    background: #1D6FB8;
+                    color: #ffffff;
+                    padding: 12px 16px;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+                }
+                .header-top .title-group {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                }
+                .header-top .label {
+                    font-size: 12px;
+                    font-weight: 700;
+                    opacity: 0.9;
+                }
+                .header-top .emp-name {
+                    font-size: 18px;
+                    font-weight: 700;
+                }
+                .role-badge {
+                    font-size: 10px;
+                    text-transform: uppercase;
+                    background: rgba(255, 255, 255, 0.2);
+                    padding: 2px 8px;
+                    border-radius: 4px;
+                    margin-left: 8px;
+                }
+                .rate-pill {
+                    font-size: 12px;
+                    font-family: monospace;
+                    background: rgba(52, 211, 153, 0.2);
+                    border: 1px solid rgba(167, 243, 208, 0.5);
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                }
+                .period-bar {
+                    display: grid;
+                    grid-template-columns: repeat(5, 1fr);
+                    background: #1D6FB8;
+                    color: #ffffff;
+                    font-size: 12px;
+                    font-weight: 600;
+                    padding: 8px 16px;
+                    gap: 8px;
+                }
+                .two-col {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    border-bottom: 1px solid #e2e8f0;
+                    font-size: 12px;
+                }
+                .col-left {
+                    border-right: 1px solid #e2e8f0;
+                    padding: 14px 16px;
+                    text-align: center;
+                }
+                .col-right {
+                    padding: 14px 16px;
+                    text-align: center;
+                }
+                .info-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 6px;
+                }
+                .label {
+                    color: #475569;
+                    font-weight: 600;
+                }
+                .blue {
+                    color: #1D6FB8;
+                    font-weight: 700;
+                }
+                .bold {
+                    font-weight: 700;
+                }
+                .mono {
+                    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                }
+                .pay-box {
+                    background: #DCEAF7;
+                    padding: 14px 16px;
+                }
+                .pay-row {
+                    display: flex;
+                    justify-content: space-between;
+                    padding: 3px 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #1e293b;
+                }
+                .deduction {
+                    color: #be123c;
+                }
+                .net-row {
+                    border-top: 1px solid #cbd5e1;
+                    margin-top: 6px;
+                    padding-top: 6px;
+                    font-weight: 700;
+                }
+                .net-val {
+                    color: #047857;
+                    font-weight: 800;
+                }
+                .ot-box {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 14px 16px;
+                    gap: 4px;
+                }
+                .ot-pay {
+                    font-size: 11px;
+                    font-family: monospace;
+                    color: #1D6FB8;
+                }
+                .sign-bar {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr 1fr;
+                    padding: 12px 16px;
+                    border-bottom: 1px solid #cbd5e1;
+                    font-size: 12px;
+                    align-items: start;
+                }
+                .sign-right {
+                    text-align: right;
+                }
+                .section-banner {
+                    background: #1D6FB8;
+                    color: #ffffff;
+                    text-align: center;
+                    font-size: 12px;
+                    font-weight: 700;
+                    padding: 6px 12px;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 12px;
+                    text-align: center;
+                }
+                thead th {
+                    background: #F3F5F7;
+                    color: #334155;
+                    font-weight: 700;
+                    padding: 8px 10px;
+                    border-bottom: 1px solid #e2e8f0;
+                }
+                tbody td {
+                    padding: 7px 10px;
+                    border-bottom: 1px solid #f1f5f9;
+                    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                    color: #334155;
+                }
+                .leave-cell {
+                    background: #fde68a;
+                    font-weight: 700;
+                    color: #0f172a;
+                }
+                .empty-row {
+                    font-family: Arial, Helvetica, sans-serif;
+                    color: #94a3b8;
+                    padding: 18px;
+                }
+                tfoot td {
+                    background: #1D6FB8;
+                    color: #ffffff;
+                    font-weight: 700;
+                    padding: 8px 12px;
+                }
+                .total-label {
+                    text-align: right;
+                    text-transform: uppercase;
+                }
+                @media print {
+                    body { padding: 0; }
+                    .sheet-container { border: none; border-radius: 0; max-width: 100%; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="sheet-container">
+                <div class="header-top">
+                    <div class="title-group">
+                        <span class="label">Employee Name:</span>
+                        <span class="emp-name">
+                            ${escapeHtml(sheet.employee_name)}
+                            <span class="role-badge">${escapeHtml(sheet.role)}</span>
+                        </span>
+                    </div>
+                    ${
+                        isPrivileged.value
+                            ? `<span class="rate-pill">Rate: ${escapeHtml(formatCurrency(sheet.hourly_rate))}/hr</span>`
+                            : ''
+                    }
+                </div>
+
+                <div class="period-bar">
+                    <div>Payroll Period:</div>
+                    <div class="mono">${escapeHtml(sheet.payroll_period_start)}</div>
+                    <div class="mono">${escapeHtml(sheet.payroll_period_end)}</div>
+                    <div>Payroll Date</div>
+                    <div class="mono">${escapeHtml(sheet.payroll_date)}</div>
+                </div>
+
+                <div class="two-col">
+                    <div class="col-left">
+                        <div class="info-row">
+                            <span class="label">Payment Details</span>
+                            <span class="bold">${escapeHtml(sheet.bank_name)}</span>
+                        </div>
+                        <div class="mono">${escapeHtml(sheet.account_number)}</div>
+                    </div>
+                    <div class="col-right">
+                        ${hourlyRateHeaderHtml}
+                        <div class="blue">Position</div>
+                        <div class="bold">${escapeHtml(sheet.position)}</div>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="pay-box">
+                        <div class="pay-row">
+                            <span>Total Hours Worked</span>
+                            <span class="mono">${escapeHtml(sheet.total_hours_worked)} hrs</span>
+                        </div>
+                        ${hourlyRateRowHtml}
+                        <div class="pay-row">
+                            <span>Gross Pay</span>
+                            <span class="mono">${escapeHtml(formatCurrency(sheet.gross_pay))}</span>
+                        </div>
+                        <div class="pay-row">
+                            <span>Bonus</span>
+                            <span class="mono">${escapeHtml(formatCurrency(sheet.bonus))}</span>
+                        </div>
+                        <div class="pay-row">
+                            <span>Deductions</span>
+                            <span class="mono deduction">-${escapeHtml(formatCurrency(sheet.deductions))}</span>
+                        </div>
+                        <div class="pay-row net-row">
+                            <span>Net Pay</span>
+                            <span class="mono net-val">${escapeHtml(formatCurrency(sheet.net_pay))}</span>
+                        </div>
+                    </div>
+                    <div class="ot-box">
+                        <span class="label">Overtime (1.5x)</span>
+                        <span class="mono bold">${escapeHtml(sheet.overtime_hours)} hrs</span>
+                        ${overtimePayHtml}
+                    </div>
+                </div>
+
+                <div class="sign-bar">
+                    <div><span class="label">Prepared By</span></div>
+                    <div class="bold">${escapeHtml(sheet.prepared_by)}</div>
+                    <div class="sign-right">
+                        <div class="label">Approved By:</div>
+                        <div class="bold" style="margin-top: 4px;">Managing Director : ${escapeHtml(sheet.approved_by)}</div>
+                    </div>
+                </div>
+
+                <div class="section-banner">Time Sheets</div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Clock In</th>
+                            <th>Break Out</th>
+                            <th>Break In</th>
+                            <th>Clock Out</th>
+                            <th>Total Hours</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${entriesRowsHtml}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4"></td>
+                            <td class="total-label">Total of Hours</td>
+                            <td class="mono">${escapeHtml(sheet.total_hours_worked)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <script>
+                window.onload = function () {
+                    window.focus();
+                    window.print();
+                };
+            <\/script>
+        </body>
+        </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+};
 </script>
 
 <template>
@@ -1201,14 +1591,25 @@ const formatCurrency = (val: number) => {
                         <div class="col-span-4 border-r border-white/20 px-4 py-2.5 text-xs font-bold">
                             Employee Name:
                         </div>
-                        <div class="col-span-8 flex items-center justify-between px-4 py-2.5 text-base font-bold">
+                        <div class="col-span-8 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-base font-bold">
                             <div>
                                 {{ sheet.employee_name }}
                                 <span class="ml-2 rounded bg-white/20 px-2 py-0.5 text-[10px] uppercase">{{ sheet.role }}</span>
                             </div>
-                            <span v-if="isPrivileged" class="rounded-full bg-emerald-400/20 border border-emerald-200/40 px-3 py-0.5 font-mono text-xs text-emerald-100">
-                                Rate: {{ formatCurrency(sheet.hourly_rate) }}/hr
-                            </span>
+                            <div class="flex items-center gap-2">
+                                <span v-if="isPrivileged" class="rounded-full bg-emerald-400/20 border border-emerald-200/40 px-3 py-0.5 font-mono text-xs text-emerald-100">
+                                    Rate: {{ formatCurrency(sheet.hourly_rate) }}/hr
+                                </span>
+                                <button
+                                    @click="printTimesheet(sheet)"
+                                    type="button"
+                                    title="Print Payroll Timesheet"
+                                    class="print:hidden inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 px-3 py-1 text-xs font-bold text-white transition cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-print"></i>
+                                    <span>Print Timesheet</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 

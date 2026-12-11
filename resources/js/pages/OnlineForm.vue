@@ -3576,6 +3576,11 @@
             </div>
         </transition>
     </div>
+    <OrthodonticAIFormBot
+        :formData="formData"
+        @set-step="(step) => currentStep = step"
+        @submit-form="submitForm"
+    />
 </template>
 
 <script setup lang="ts">
@@ -3583,6 +3588,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import { ref, reactive, nextTick } from 'vue';
 import Vue3Signature from 'vue3-signature';
+import OrthodonticAIFormBot from './OrthodonticAIFormBot.vue';
 
 const signature = ref<InstanceType<typeof Vue3Signature> | null>(null);
 

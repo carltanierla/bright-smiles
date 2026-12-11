@@ -15,6 +15,7 @@ use Inertia\Inertia;
 Route::inertia('/', 'Home')->name('home');
 Route::inertia('/onlineform', 'OnlineForm')->name('online-form');
 Route::inertia('/onlinepayment', 'OnlinePaymentForm')->name('online-payment-form');
+Route::post('/ai-form/voice-map', [AiFormBotController::class, 'voiceMap']);
 
 Route::prefix('admin')->name('admin.')->group(function () {
 
@@ -38,6 +39,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             return Inertia::render('Admin/PatientTracker');
         })->name('payments');
         Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
+
+
+
+        Route::get('/profile', [AdminController::class, 'showProfile'])->name('profile');
+        Route::post('/profile', [AdminController::class, 'updateProfile'])->name('profile.update');
+        Route::delete('/profile/avatar', [AdminController::class, 'removeAvatar'])->name('profile.avatar.remove');
+        Route::delete('/profile/document/{type}', [AdminController::class, 'removeDocument'])->name('profile.document.remove');
+        Route::put('/profile/password', [AdminController::class, 'updatePassword'])->name('profile.password');
 
         Route::get('/tasks', [TaskController::class, 'index'])->name('admin.tasks');
         Route::post('/tasks', [TaskController::class, 'store'])->name('admin.tasks.store');
@@ -65,8 +74,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('/chapters/{chapter}', [CourseController::class, 'deleteChapter']);   // Added route for deleting chapters
 
         Route::post('/chapters/{chapter}/lessons', [CourseController::class, 'storeLesson']);
-        Route::put('/lessons/{lesson}', [CourseController::class, 'updateLesson']);         // Added route for updating lessons
-        Route::delete('/lessons/{lesson}', [CourseController::class, 'deleteLesson']);     // Added route for deleting lessons
+        Route::post('/lessons/{lesson}', [CourseController::class, 'updateLesson']);
+        Route::put('/lessons/{lesson}', [CourseController::class, 'updateLesson']);
+        Route::delete('/lessons/{lesson}', [CourseController::class, 'deleteLesson']);
 
         Route::post('/lessons/{lesson}/quiz', [CourseController::class, 'storeQuiz']);
         Route::post('/lessons/{lesson}/comments', [CourseController::class, 'storeComment']);

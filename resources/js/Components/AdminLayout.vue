@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, onUnmounted } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 
 interface TaskItem {
     id: number;
@@ -16,6 +16,12 @@ interface TaskItem {
     priority?: string;
 }
 
+interface AssistantMessage {
+    sender: 'bot' | 'user';
+    text: string;
+    speechConfidence?: boolean;
+}
+
 const props = withDefaults(
     defineProps<{
         tasks?: TaskItem[];
@@ -25,10 +31,47 @@ const props = withDefaults(
     }
 );
 
+const emit = defineEmits<{
+    (e: 'assistant-prompt', text: string): void;
+}>();
+
 const page = usePage();
 
 const isActiveRoute = (path: string) => {
     return page.url.startsWith(path);
+};
+
+// --- Sidebar Profile Section State & Handlers ---
+const isProfileMenuOpen = ref(false);
+
+const adminUser = computed(() => {
+    const authUser = (page.props.auth as any)?.user;
+    return {
+        name: authUser?.name || 'carl tanierla',
+        initial: (authUser?.name || 'carl tanierla').trim().charAt(0).toUpperCase() || 'C',
+        avatar_url: authUser?.avatar_url || null,
+    };
+});
+
+const toggleProfileMenu = () => {
+    isProfileMenuOpen.value = !isProfileMenuOpen.value;
+};
+
+const editProfile = () => {
+    isProfileMenuOpen.value = false;
+    router.visit('/admin/profile');
+};
+
+const logout = () => {
+    isProfileMenuOpen.value = false;
+    router.post('/admin/logout');
+};
+
+const handleSidebarClickOutside = (e: MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (!target.closest('.sidebar-profile-dropdown')) {
+        isProfileMenuOpen.value = false;
+    }
 };
 
 const allTasks = computed(() => {
@@ -325,6 +368,285 @@ const isToday = (dateObj: Date) => {
 
 const getTasksForDate = (dateStr: string) => allTasks.value.filter(task => task.due_date === dateStr);
 const selectedDateTasks = computed(() => getTasksForDate(selectedDateStr.value));
+
+// --- Form Assistant Floating UI & Design State ---
+const isAssistantOpen = ref(false);
+const isAssistantListening = ref(false);
+const isAssistantMuted = ref(false);
+const assistantTextInput = ref('');
+const assistantInterimTranscript = ref('');
+const assistantMessageContainer = ref<HTMLElement | null>(null);
+const clarifyingAssistantDetails = ref(false);
+const showingAssistantPreview = ref(false);
+const assistantCurrentIndex = ref(0);
+const assistantTotalSteps = ref(5);
+
+const assistantMessages = ref<AssistantMessage[]>([]);
+
+let assistantRecognition: any = null;
+let assistantSpeechTimeout: any = null;
+let keepAssistantListening = false;
+
+const assistantCompletionPercentage = computed(() => {
+    if (showingAssistantPreview.value) return 100;
+    if (assistantTotalSteps.value <= 0) return 0;
+    return Math.min(100, Math.round((assistantCurrentIndex.value / assistantTotalSteps.value) * 100));
+});
+
+const scrollAssistantToBottom = () => {
+    nextTick(() => {
+        if (assistantMessageContainer.value) {
+            assistantMessageContainer.value.scrollTop = assistantMessageContainer.value.scrollHeight;
+        }
+    });
+};
+
+const speakAssistant = (text: string, onFinish?: () => void) => {
+    if (isAssistantMuted.value || !('speechSynthesis' in window)) {
+        if (onFinish) onFinish();
+        return;
+    }
+
+    stopAssistantListening();
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(
+        v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha'))
+    );
+    if (preferredVoice) utterance.voice = preferredVoice;
+
+    utterance.onend = () => {
+        setTimeout(() => {
+            if (onFinish) onFinish();
+        }, 350);
+    };
+
+    utterance.onerror = () => {
+        setTimeout(() => {
+            if (onFinish) onFinish();
+        }, 350);
+    };
+
+    window.speechSynthesis.speak(utterance);
+};
+
+const initAssistantSpeechRecognition = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    assistantRecognition = new SpeechRecognition();
+    assistantRecognition.continuous = true;
+    assistantRecognition.interimResults = true;
+    assistantRecognition.lang = 'en-US';
+
+    assistantRecognition.onstart = () => {
+        isAssistantListening.value = true;
+        assistantInterimTranscript.value = '';
+    };
+
+    assistantRecognition.onresult = (event: any) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+                const resultText = event.results[i][0].transcript;
+                assistantInterimTranscript.value = '';
+                stopAssistantListening();
+                handleAssistantResponse(resultText, true);
+                return;
+            } else {
+                interim += event.results[i][0].transcript;
+            }
+        }
+        assistantInterimTranscript.value = interim;
+
+        if (assistantSpeechTimeout) clearTimeout(assistantSpeechTimeout);
+        assistantSpeechTimeout = setTimeout(() => {
+            if (assistantInterimTranscript.value.trim()) {
+                const finalGuess = assistantInterimTranscript.value;
+                assistantInterimTranscript.value = '';
+                stopAssistantListening();
+                handleAssistantResponse(finalGuess, true);
+            }
+        }, 2200);
+    };
+
+    assistantRecognition.onerror = (e: any) => {
+        if (e.error === 'no-speech' && keepAssistantListening) return;
+        isAssistantListening.value = false;
+    };
+
+    assistantRecognition.onend = () => {
+        if (keepAssistantListening && isAssistantOpen.value && !showingAssistantPreview.value) {
+            setTimeout(() => {
+                if (keepAssistantListening) {
+                    try {
+                        assistantRecognition.start();
+                    } catch {
+                        // Ignore duplicate start errors
+                    }
+                }
+            }, 300);
+        } else {
+            isAssistantListening.value = false;
+        }
+    };
+};
+
+const startAssistantListening = () => {
+    if (!assistantRecognition) initAssistantSpeechRecognition();
+    if (assistantRecognition) {
+        keepAssistantListening = true;
+        if (!isAssistantListening.value) {
+            try {
+                assistantRecognition.start();
+            } catch {
+                // Ignore duplicate start errors
+            }
+        }
+    }
+};
+
+const stopAssistantListening = () => {
+    keepAssistantListening = false;
+    if (assistantSpeechTimeout) clearTimeout(assistantSpeechTimeout);
+    if (assistantRecognition && isAssistantListening.value) {
+        assistantRecognition.stop();
+    }
+    isAssistantListening.value = false;
+};
+
+const toggleAssistantListening = () => {
+    if (isAssistantListening.value) {
+        stopAssistantListening();
+    } else {
+        startAssistantListening();
+    }
+};
+
+const toggleAssistantMute = () => {
+    isAssistantMuted.value = !isAssistantMuted.value;
+    if (isAssistantMuted.value) {
+        window.speechSynthesis.cancel();
+        stopAssistantListening();
+    }
+};
+
+const handleAssistantResponse = (text: string, isVoice = false) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    assistantMessages.value.push({
+        sender: 'user',
+        text: trimmed,
+        speechConfidence: isVoice,
+    });
+    scrollAssistantToBottom();
+    emit('assistant-prompt', trimmed);
+
+    if (assistantCurrentIndex.value < assistantTotalSteps.value - 1) {
+        assistantCurrentIndex.value++;
+    } else {
+        showingAssistantPreview.value = true;
+    }
+
+    const reply = 'Got it. How else can I assist you with your form layout?';
+    assistantMessages.value.push({
+        sender: 'bot',
+        text: reply,
+    });
+    scrollAssistantToBottom();
+    speakAssistant(reply, () => {
+        if (isAssistantOpen.value && !isAssistantMuted.value && !showingAssistantPreview.value) {
+            startAssistantListening();
+        }
+    });
+};
+
+const handleAssistantTextInput = () => {
+    if (!assistantTextInput.value.trim()) return;
+    const val = assistantTextInput.value;
+    assistantTextInput.value = '';
+    stopAssistantListening();
+    handleAssistantResponse(val, false);
+};
+
+const confirmAssistantDetails = () => {
+    clarifyingAssistantDetails.value = false;
+    assistantMessages.value.push({ sender: 'user', text: 'Yes, correct.' });
+    const ack = 'Details confirmed.';
+    assistantMessages.value.push({ sender: 'bot', text: ack });
+    scrollAssistantToBottom();
+    speakAssistant(ack, () => {
+        if (isAssistantOpen.value && !isAssistantMuted.value) {
+            startAssistantListening();
+        }
+    });
+};
+
+const rejectAssistantDetails = () => {
+    clarifyingAssistantDetails.value = false;
+    const msg = 'No problem. What would you like to update?';
+    assistantMessages.value.push({ sender: 'bot', text: msg });
+    scrollAssistantToBottom();
+    speakAssistant(msg, () => {
+        if (isAssistantOpen.value && !isAssistantMuted.value) {
+            startAssistantListening();
+        }
+    });
+};
+
+const confirmAssistantPreview = () => {
+    showingAssistantPreview.value = false;
+    const msg = 'Confirmed.';
+    assistantMessages.value.push({ sender: 'bot', text: msg });
+    speakAssistant(msg);
+    scrollAssistantToBottom();
+};
+
+const modifyAssistantPreview = () => {
+    showingAssistantPreview.value = false;
+    assistantCurrentIndex.value = 0;
+    const msg = 'Let us review from the start.';
+    assistantMessages.value.push({ sender: 'bot', text: msg });
+    speakAssistant(msg);
+    scrollAssistantToBottom();
+};
+
+const resetAssistantConversation = () => {
+    assistantCurrentIndex.value = 0;
+    showingAssistantPreview.value = false;
+    clarifyingAssistantDetails.value = false;
+    assistantMessages.value = [];
+    assistantInterimTranscript.value = '';
+    scrollAssistantToBottom();
+};
+
+const toggleAssistant = () => {
+    isAssistantOpen.value = !isAssistantOpen.value;
+    if (isAssistantOpen.value) {
+        nextTick(() => {
+            scrollAssistantToBottom();
+        });
+    } else {
+        stopAssistantListening();
+    }
+};
+
+onMounted(() => {
+    document.addEventListener('click', handleSidebarClickOutside);
+    initAssistantSpeechRecognition();
+});
+
+onBeforeUnmount(() => {
+    stopAssistantListening();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+});
+
+onUnmounted(() => {
+    document.removeEventListener('click', handleSidebarClickOutside);
+});
 </script>
 
 <template>
@@ -447,7 +769,7 @@ const selectedDateTasks = computed(() => getTasksForDate(selectedDateStr.value))
                     <span>Skills & Courses</span>
                 </Link>
 
-                <!-- NEW: KPI Monitoring & Performance Management Navigation Item -->
+                <!-- KPI Monitoring & Performance Management Navigation Item -->
                 <Link
                     href="/admin/kpi-monitoring"
                     :class="[
@@ -560,12 +882,308 @@ const selectedDateTasks = computed(() => getTasksForDate(selectedDateStr.value))
                     </div>
                 </div>
             </div>
+
+            <!-- Profile Menu Below Mini Calendar (Gemini Profile Row Style) -->
+            <div class="sidebar-profile-dropdown relative border-t border-slate-100 bg-white px-3.5 py-2.5">
+                <transition name="fade">
+                    <div
+                        v-if="isProfileMenuOpen"
+                        class="absolute bottom-full left-3.5 right-3.5 z-30 mb-2 rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+                    >
+                        <button
+                            @click="editProfile"
+                            type="button"
+                            class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#0E84D8]"
+                        >
+                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                            Edit Profile
+                        </button>
+                        <div class="my-1 border-t border-slate-100"></div>
+                        <button
+                            @click="logout"
+                            type="button"
+                            class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-rose-600 transition hover:bg-rose-50"
+                        >
+                            <svg class="h-4 w-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            Logout
+                        </button>
+                    </div>
+                </transition>
+
+                <div class="flex items-center justify-between gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-slate-50">
+                    <button
+                        @click="toggleProfileMenu"
+                        type="button"
+                        class="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none"
+                    >
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F05A28] text-xs font-semibold text-white shadow-2xs">
+                            <img v-if="adminUser.avatar_url" :src="adminUser.avatar_url" :alt="adminUser.name" class="h-full w-full object-cover" />
+                            <span v-else>{{ adminUser.initial }}</span>
+                        </span>
+                        <span class="truncate text-xs font-medium text-slate-800">
+                            {{ adminUser.name }}
+                        </span>
+                    </button>
+                    <button
+                        @click="toggleProfileMenu"
+                        type="button"
+                        title="Account & Profile Settings"
+                        class="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none"
+                    >
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
         </aside>
 
         <!-- Main Content Area -->
         <main class="flex-1 overflow-y-auto bg-[#F3F5F7] p-6">
             <slot />
         </main>
+
+        <!-- Form Assistant Floating UI & Design -->
+        <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end font-sans">
+            <!-- Toggle Button -->
+            <button
+                @click="toggleAssistant"
+                type="button"
+                class="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-[#0E84D8] to-[#1FA8F0] text-white shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 focus:outline-none focus:ring-4 focus:ring-sky-300"
+                aria-label="Toggle BrightSmile Voice Assistant"
+            >
+                <div v-if="!isAssistantOpen" class="relative flex items-center justify-center">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-25"></span>
+                    <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                </div>
+                <svg v-else class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Assistant Window -->
+            <transition name="chat-slide">
+                <div
+                    v-if="isAssistantOpen"
+                    class="mt-3 flex h-[640px] w-[380px] sm:w-[450px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl transition-all duration-300"
+                >
+                    <!-- Header -->
+                    <div class="bg-gradient-to-r from-[#0E84D8] to-[#1FA8F0] p-4 text-white">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+                                    <svg class="h-5 w-5 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                    </svg>
+                                    <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0E84D8] bg-green-400"></span>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm leading-tight">BrightSmile Form Assistant</h3>
+                                    <p class="text-xs text-sky-100 flex items-center gap-1">
+                                        Voice & Speech Enabled
+                                        <span v-if="isAssistantListening" class="inline-block h-1.5 w-1.5 rounded-full bg-red-400 animate-ping"></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button
+                                    @click="toggleAssistantMute"
+                                    type="button"
+                                    class="p-1.5 rounded-full hover:bg-white/10 transition"
+                                    :title="isAssistantMuted ? 'Unmute voice reading' : 'Mute voice reading'"
+                                >
+                                    <svg v-if="isAssistantMuted" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                                    </svg>
+                                    <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                    </svg>
+                                </button>
+                                <button
+                                    @click="resetAssistantConversation"
+                                    type="button"
+                                    class="p-1.5 rounded-full hover:bg-white/10 transition"
+                                    title="Restart Form Assistant"
+                                >
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 15.89M21 21v-5h-.581" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Progress bar -->
+                        <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                            <div
+                                class="h-full bg-white transition-all duration-300"
+                                :style="{ width: `${assistantCompletionPercentage}%` }"
+                            ></div>
+                        </div>
+                        <div class="mt-1 flex justify-between text-[10px] text-sky-100">
+                            <span>Progress: {{ assistantCompletionPercentage }}%</span>
+                            <span>Question {{ Math.min(assistantCurrentIndex + 1, assistantTotalSteps) }} of {{ assistantTotalSteps }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Messages Area -->
+                    <div ref="assistantMessageContainer" class="flex-1 overflow-y-auto bg-slate-50 p-4 space-y-3.5">
+                        <!-- Welcome message -->
+                        <div class="flex items-start gap-2.5">
+                            <div class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-[#0E84D8]">🤖</div>
+                            <div class="max-w-[80%] rounded-2xl rounded-tl-none bg-white p-3 text-sm text-slate-800 shadow-sm border border-slate-100">
+                                Hello! I'm your Bright Smiles orthodontic assistant. I will guide you step-by-step through Patient Details, Health Insurance, Medical History, and Dental History. You can talk or type!
+                            </div>
+                        </div>
+
+                        <!-- Message History -->
+                        <div v-for="(msg, idx) in assistantMessages" :key="idx" class="flex flex-col">
+                            <div :class="['flex items-start gap-2.5 my-1.5', msg.sender === 'user' ? 'justify-end' : '']">
+                                <div v-if="msg.sender === 'bot'" class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-[#0E84D8]">🤖</div>
+                                <div
+                                    :class="[
+                                        'max-w-[80%] rounded-2xl p-3 text-sm shadow-sm',
+                                        msg.sender === 'user'
+                                            ? 'rounded-tr-none bg-[#0E84D8] text-white'
+                                            : 'rounded-tl-none bg-white text-slate-800 border border-slate-100'
+                                    ]"
+                                >
+                                    {{ msg.text }}
+                                    <div v-if="msg.speechConfidence" class="text-[9px] mt-1 opacity-75">
+                                        🎤 Voice input
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Clarification Checkpoint Card -->
+                        <div v-if="clarifyingAssistantDetails" class="border border-amber-200 rounded-xl bg-amber-50/70 p-3.5 shadow-sm space-y-2.5 mt-2">
+                            <div class="flex items-center gap-1.5 border-b border-amber-200 pb-1.5 text-slate-800 font-bold text-sm">
+                                <span class="text-amber-600">🔍</span> Verify Information
+                            </div>
+                            <div class="text-[11px] text-amber-800 bg-white p-2 rounded border border-amber-200">
+                                Please confirm if all details are correct or let me know what needs changing.
+                            </div>
+                            <div class="flex gap-2">
+                                <button
+                                    @click="confirmAssistantDetails"
+                                    type="button"
+                                    class="flex-1 rounded-full bg-emerald-500 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 transition"
+                                >
+                                    Yes, Correct ✓
+                                </button>
+                                <button
+                                    @click="rejectAssistantDetails"
+                                    type="button"
+                                    class="flex-1 rounded-full bg-slate-200 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-300 transition"
+                                >
+                                    Fix Something
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Review Preview Card -->
+                        <div v-if="showingAssistantPreview" class="border border-sky-100 rounded-xl bg-white p-3.5 shadow-sm space-y-3 mt-4">
+                            <div class="flex items-center gap-1.5 border-b pb-2 text-slate-800 font-bold text-sm">
+                                <span class="text-emerald-500">📋</span> Summary Review
+                            </div>
+                            <div class="text-center bg-sky-50 p-2 rounded-lg text-xs text-sky-800">
+                                Please confirm if all details are correct.
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button
+                                    @click="confirmAssistantPreview"
+                                    type="button"
+                                    class="flex-1 rounded-full bg-emerald-500 py-2 text-xs font-bold text-white transition hover:bg-emerald-600 shadow"
+                                >
+                                    Confirm ✓
+                                </button>
+                                <button
+                                    @click="modifyAssistantPreview"
+                                    type="button"
+                                    class="flex-1 rounded-full bg-slate-200 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-300"
+                                >
+                                    Fix Something
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Listening Indicator with Visual Wave -->
+                        <div v-if="isAssistantListening" class="flex items-center justify-between text-xs text-red-500 bg-red-50 p-2.5 rounded-lg border border-red-100">
+                            <div class="flex items-center gap-2">
+                                <span class="relative flex h-2.5 w-2.5">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                                </span>
+                                <span class="font-semibold animate-pulse">Listening... Speak your answer now.</span>
+                            </div>
+                            <div class="flex items-end gap-0.5 h-3">
+                                <div class="w-0.5 bg-red-500 animate-[bounce_0.6s_infinite_100ms]" style="height: 40%"></div>
+                                <div class="w-0.5 bg-red-500 animate-[bounce_0.6s_infinite_200ms]" style="height: 90%"></div>
+                                <div class="w-0.5 bg-red-500 animate-[bounce_0.6s_infinite_300ms]" style="height: 60%"></div>
+                                <div class="w-0.5 bg-red-500 animate-[bounce_0.6s_infinite_400ms]" style="height: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Bar Area -->
+                    <div class="border-t border-slate-100 bg-white p-3 space-y-2">
+                        <div v-if="assistantInterimTranscript" class="text-xs text-slate-500 italic px-1 truncate">
+                            Hearing: "{{ assistantInterimTranscript }}"
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <!-- Mic button -->
+                            <button
+                                @click="toggleAssistantListening"
+                                type="button"
+                                :class="[
+                                    'flex h-11 w-11 items-center justify-center rounded-full transition-all focus:outline-none',
+                                    isAssistantListening
+                                        ? 'bg-red-500 text-white ring-4 ring-red-200 scale-105'
+                                        : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                                ]"
+                                :title="isAssistantListening ? 'Click to pause listening' : 'Click to talk'"
+                            >
+                                <svg v-if="!isAssistantListening" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                                </svg>
+                                <svg v-else class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 002 0V8a1 1 0 00-1-1zm4 0a1 1 0 00-1 1v4a1 1 0 002 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+
+                            <!-- Text Input -->
+                            <input
+                                type="text"
+                                v-model="assistantTextInput"
+                                @keyup.enter="handleAssistantTextInput"
+                                placeholder="Type answer or click microphone..."
+                                class="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-[#0E84D8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            />
+
+                            <!-- Send button -->
+                            <button
+                                @click="handleAssistantTextInput"
+                                type="button"
+                                class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-[#0E84D8] to-[#1FA8F0] text-white hover:scale-105 transition"
+                                :disabled="!assistantTextInput.trim()"
+                            >
+                                <svg class="h-5 w-5 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </div>
 
         <!-- Task Checklist Modal -->
         <div v-if="showTodayModal" @click="showTodayModal = false" class="fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-xs">
@@ -732,3 +1350,24 @@ const selectedDateTasks = computed(() => getTasksForDate(selectedDateStr.value))
         </div>
     </div>
 </template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+.chat-slide-enter-active,
+.chat-slide-leave-active {
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.chat-slide-enter-from,
+.chat-slide-leave-to {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+}
+</style>

@@ -563,26 +563,6 @@ const filteredPayments = computed(() => {
                                 </transition>
                             </div>
                         </div>
-
-                        <!-- Profile Circle Menu Dropdown -->
-                        <div class="relative-dropdown relative ml-4 pl-4 before:absolute before:left-0 before:top-1/2 before:h-8 before:w-px before:-translate-y-1/2 before:bg-slate-200">
-                            <button @click="toggleDropdown('profile')" class="flex h-10 w-10 items-center justify-center rounded-full bg-sky-50 border border-sky-100 text-[#0E84D8] shadow-sm transition hover:bg-sky-100 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#0E84D8]/20">
-                                <span class="text-sm font-bold">A</span>
-                            </button>
-                            <transition name="fade">
-                                <div v-if="isProfileMenuOpen" class="absolute right-0 z-30 mt-3 w-48 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-xl py-2 shadow-xl ring-1 ring-slate-900/5">
-                                    <button @click="editProfile" class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#0E84D8]">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                                        Edit Profile
-                                    </button>
-                                    <div class="my-1 border-t border-slate-100"></div>
-                                    <button @click="logout" class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                                        Logout
-                                    </button>
-                                </div>
-                            </transition>
-                        </div>
                     </div>
                 </header>
 

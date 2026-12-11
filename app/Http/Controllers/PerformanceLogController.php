@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PerformanceLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,6 +28,9 @@ class PerformanceLogController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validatePayload($request);
+        $uploaded = $this->storeUploadedFiles($request);
+
+        $validated['attachments'] = $uploaded;
 
         PerformanceLog::create($validated);
 
@@ -39,6 +43,22 @@ class PerformanceLogController extends Controller
     {
         $validated = $this->validatePayload($request);
 
+        // Existing attachment paths the client chose to keep
+        $keptPaths = $request->input('existing_attachment_paths', []);
+        $currentAttachments = $performanceLog->attachments ?? [];
+
+        $remaining = [];
+        foreach ($currentAttachments as $fileMeta) {
+            if (in_array($fileMeta['path'] ?? '', $keptPaths, true)) {
+                $remaining[] = $fileMeta;
+            } elseif (!empty($fileMeta['path'])) {
+                Storage::disk('public')->delete($fileMeta['path']);
+            }
+        }
+
+        $newlyUploaded = $this->storeUploadedFiles($request);
+        $validated['attachments'] = array_values(array_merge($remaining, $newlyUploaded));
+
         $performanceLog->update($validated);
 
         return redirect()
@@ -48,11 +68,44 @@ class PerformanceLogController extends Controller
 
     public function destroy(PerformanceLog $performanceLog): RedirectResponse
     {
+        foreach ($performanceLog->attachments ?? [] as $fileMeta) {
+            if (!empty($fileMeta['path'])) {
+                Storage::disk('public')->delete($fileMeta['path']);
+            }
+        }
+
         $performanceLog->delete();
 
         return redirect()
             ->route('admin.kpi-monitoring.index')
             ->with('success', 'Performance record removed.');
+    }
+
+    private function storeUploadedFiles(Request $request): array
+    {
+        $saved = [];
+
+        if (!$request->hasFile('attachments')) {
+            return $saved;
+        }
+
+        foreach ($request->file('attachments') as $file) {
+            if (!$file || !$file->isValid()) {
+                continue;
+            }
+
+            $path = $file->store('performance-logs', 'public');
+
+            $saved[] = [
+                'name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'url' => Storage::disk('public')->url($path),
+                'mime' => $file->getMimeType(),
+                'size' => $file->getSize(),
+            ];
+        }
+
+        return $saved;
     }
 
     private function validatePayload(Request $request): array
@@ -77,6 +130,8 @@ class PerformanceLogController extends Controller
             'follow_up_date' => ['nullable', 'date'],
             'status' => ['required', Rule::in(['open', 'follow_up', 'resolved'])],
             'severity' => ['nullable', Rule::in(['low', 'medium', 'high'])],
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'], // 10MB max per file
         ]);
 
         $data['staff_code'] = strtoupper(

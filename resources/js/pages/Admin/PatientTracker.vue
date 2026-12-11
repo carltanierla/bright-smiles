@@ -1100,67 +1100,9 @@ const submitNewPatient = async () => {
                         <h1 class="text-xl font-bold text-gray-800">Patient Tracker</h1>
                         <p class="mt-1 text-sm text-gray-500">Monitor patient submissions, statuses, and payments.</p>
                     </div>
-
-                    <!-- Profile Menu -->
-                    <div class="flex items-center gap-3">
                         <button class="rounded-lg bg-[#0E84D8] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1FA8F0]">
                             Export Report
                         </button>
-
-                        <div class="relative-dropdown relative ml-2 border-l border-gray-200 pl-4">
-                            <button
-                                @click="toggleProfileMenu"
-                                class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-[#0E84D8] shadow-sm transition hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-[#0E84D8] focus:ring-offset-2"
-                            >
-                                <span class="text-sm font-bold">A</span>
-                            </button>
-
-                            <div
-                                v-if="isProfileMenuOpen"
-                                class="absolute right-0 z-30 mt-2 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-xl"
-                            >
-                                <button
-                                    @click="editProfile"
-                                    class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                                >
-                                    <svg
-                                        class="h-4 w-4 text-gray-500"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                        ></path>
-                                    </svg>
-                                    Edit Profile
-                                </button>
-                                <div class="my-1 border-t border-gray-100"></div>
-                                <button
-                                    @click="logout"
-                                    class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                                >
-                                    <svg
-                                        class="h-4 w-4 text-red-500"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                                        ></path>
-                                    </svg>
-                                    Logout
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </header>
 
                 <main class="flex-1 overflow-y-auto p-6">

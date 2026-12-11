@@ -28,6 +28,7 @@ return new class extends Migration
             $table->date('follow_up_date')->nullable()->index();
             $table->enum('status', ['open', 'follow_up', 'resolved'])->default('open')->index();
             $table->enum('severity', ['low', 'medium', 'high'])->default('medium');
+            $table->json('attachments')->nullable();
             $table->timestamps();
         });
     }

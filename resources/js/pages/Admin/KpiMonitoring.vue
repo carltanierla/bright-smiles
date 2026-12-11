@@ -3,6 +3,14 @@ import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '@/Components/AdminLayout.vue';
 
+export interface LogAttachment {
+    name: string;
+    path?: string;
+    url: string;
+    mime?: string;
+    size?: number;
+}
+
 export interface PerformanceLog {
     id: number;
     record_type: 'coaching' | 'ncr';
@@ -23,6 +31,7 @@ export interface PerformanceLog {
     follow_up_date?: string;
     status: 'open' | 'follow_up' | 'resolved';
     severity?: 'low' | 'medium' | 'high';
+    attachments?: LogAttachment[];
 }
 
 const props = withDefaults(
@@ -72,6 +81,7 @@ const defaultSampleLogs: PerformanceLog[] = [
         follow_up_date: '2026-08-07',
         status: 'resolved',
         severity: 'medium',
+        attachments: [],
     },
     {
         id: 2,
@@ -102,8 +112,16 @@ const defaultSampleLogs: PerformanceLog[] = [
         follow_up_date: '2026-09-08',
         status: 'resolved',
         severity: 'low',
+        attachments: [],
     },
 ];
+
+const getAttachmentUrl = (att: LogAttachment) => {
+    if (att.path) {
+        return `${window.location.origin}/storage/${att.path.replace(/^\/+/, '')}`;
+    }
+    return att.url;
+};
 
 // Local reactive state initialized from props or sample data
 const localLogs = ref<PerformanceLog[]>(
@@ -140,7 +158,9 @@ const filteredLogs = computed(() => {
                 log.topic_title.toLowerCase().includes(q) ||
                 log.performance_concerns.toLowerCase().includes(q) ||
                 log.material_guide.toLowerCase().includes(q) ||
-                (log.ncr_number && log.ncr_number.toLowerCase().includes(q));
+                (log.ncr_number && log.ncr_number.toLowerCase().includes(q)) ||
+                (log.attachments &&
+                    log.attachments.some(a => a.name.toLowerCase().includes(q)));
 
             return matchesStaff && matchesType && matchesStatus && matchesSearch;
         })
@@ -190,11 +210,66 @@ const getStatusLabel = (status: string) => {
     }
 };
 
+const isImageFile = (fileOrMeta: { mime?: string; name?: string; url?: string }) => {
+    const mime = (fileOrMeta.mime || '').toLowerCase();
+    const target = (fileOrMeta.name || fileOrMeta.url || '').toLowerCase();
+    return mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/.test(target);
+};
+
 // --- Modal State for Add / Edit Coaching Log or NCR ---
 const showFormModal = ref(false);
 const isEditing = ref(false);
 const editingId = ref<number | null>(null);
-const newStepInput = ref('');
+
+// Optional Image / PDF Attachment State
+const existingAttachments = ref<LogAttachment[]>([]);
+const newAttachmentFiles = ref<File[]>([]);
+const newAttachmentPreviews = ref<
+    { file: File; name: string; isImage: boolean; previewUrl: string | null }[]
+>([]);
+
+const clearAttachmentBuffers = () => {
+    newAttachmentPreviews.value.forEach(item => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    newAttachmentFiles.value = [];
+    newAttachmentPreviews.value = [];
+    existingAttachments.value = [];
+};
+
+const handleFilesSelected = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+    for (const file of Array.from(input.files)) {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        if (!allowedExts.includes(ext)) {
+            alert(`"${file.name}" is not supported. Please attach an image (JPG, PNG, WEBP) or PDF.`);
+            continue;
+        }
+        newAttachmentFiles.value.push(file);
+        newAttachmentPreviews.value.push({
+            file,
+            name: file.name,
+            isImage: file.type.startsWith('image/'),
+            previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+        });
+    }
+
+    input.value = '';
+};
+
+const removeNewFile = (index: number) => {
+    const item = newAttachmentPreviews.value[index];
+    if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    newAttachmentFiles.value.splice(index, 1);
+    newAttachmentPreviews.value.splice(index, 1);
+};
+
+const removeExistingAttachment = (index: number) => {
+    existingAttachments.value.splice(index, 1);
+};
 
 const formState = ref<{
     record_type: 'coaching' | 'ncr';
@@ -239,6 +314,7 @@ const formState = ref<{
 const openCreateModal = (defaultType: 'coaching' | 'ncr' = 'coaching') => {
     isEditing.value = false;
     editingId.value = null;
+    clearAttachmentBuffers();
     const nextNcrNum = `NCR-${new Date().getFullYear()}-${String(ncrCount.value + 1).padStart(3, '0')}`;
     formState.value = {
         record_type: defaultType,
@@ -266,6 +342,8 @@ const openCreateModal = (defaultType: 'coaching' | 'ncr' = 'coaching') => {
 const openEditModal = (log: PerformanceLog) => {
     isEditing.value = true;
     editingId.value = log.id;
+    clearAttachmentBuffers();
+    existingAttachments.value = log.attachments ? [...log.attachments] : [];
     formState.value = {
         record_type: log.record_type,
         ncr_number: log.ncr_number || '',
@@ -318,6 +396,16 @@ const saveRecord = () => {
     const reviewerCode = (formState.value.reviewer_code || 'VB').toUpperCase();
     const topicTitle = formState.value.topic_title.toUpperCase();
 
+    const combinedAttachments: LogAttachment[] = [
+        ...existingAttachments.value,
+        ...newAttachmentPreviews.value.map(p => ({
+            name: p.name,
+            url: p.previewUrl || '#',
+            mime: p.file.type,
+            size: p.file.size,
+        })),
+    ];
+
     const localRecord: PerformanceLog = {
         id: isEditing.value && editingId.value ? editingId.value : Date.now(),
         record_type: formState.value.record_type,
@@ -338,10 +426,10 @@ const saveRecord = () => {
         follow_up_date: formState.value.follow_up_date || undefined,
         status: formState.value.status,
         severity: formState.value.severity,
+        attachments: combinedAttachments,
     };
 
-    // Plain object literal satisfies Inertia's RequestPayload (Record<string, FormDataConvertible>)
-    const requestPayload = {
+    const basePayload: Record<string, any> = {
         record_type: formState.value.record_type,
         ncr_number: formState.value.record_type === 'ncr' ? (formState.value.ncr_number || null) : null,
         review_date: formState.value.review_date,
@@ -367,20 +455,42 @@ const saveRecord = () => {
         if (index !== -1) {
             localLogs.value[index] = localRecord;
         }
-        router.put(`/admin/kpi-monitoring/${editingId.value}`, requestPayload, {
-            preserveScroll: true,
-            onSuccess: () => {
-                showFormModal.value = false;
+        router.post(
+            `/admin/kpi-monitoring/${editingId.value}`,
+            {
+                ...basePayload,
+                _method: 'PUT',
+                existing_attachment_paths: existingAttachments.value
+                    .map(a => a.path)
+                    .filter(Boolean),
+                attachments: newAttachmentFiles.value,
             },
-        });
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    clearAttachmentBuffers();
+                    showFormModal.value = false;
+                },
+            }
+        );
     } else {
         localLogs.value.push(localRecord);
-        router.post('/admin/kpi-monitoring', requestPayload, {
-            preserveScroll: true,
-            onSuccess: () => {
-                showFormModal.value = false;
+        router.post(
+            '/admin/kpi-monitoring',
+            {
+                ...basePayload,
+                attachments: newAttachmentFiles.value,
             },
-        });
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    clearAttachmentBuffers();
+                    showFormModal.value = false;
+                },
+            }
+        );
     }
 
     showFormModal.value = false;
@@ -400,8 +510,8 @@ const quickToggleStatus = (log: PerformanceLog) => {
         follow_up: 'resolved',
         resolved: 'open',
     };
-    log.status = nextMap[log.status] || 'resolved';
     const nextStatus = nextMap[log.status] || 'resolved';
+    log.status = nextStatus;
     router.put(
         `/admin/kpi-monitoring/${log.id}`,
         { ...log, status: nextStatus },
@@ -436,6 +546,10 @@ const exportMatrixExcel = async () => {
         'Employee Self-Feedback': log.employee_feedback,
         'Manager Feedback': log.manager_feedback,
         'Follow-up Date': log.follow_up_date ? formatDateAU(log.follow_up_date) : 'N/A',
+        'Attachments (Images / PDF)':
+            log.attachments && log.attachments.length > 0
+                ? log.attachments.map(a => `${a.name} (${a.url})`).join('\n')
+                : 'None',
         'Status': getStatusLabel(log.status),
     }));
 
@@ -633,7 +747,7 @@ const activeMatrixHeaderTitle = computed(() => {
                         <input
                             v-model="searchQuery"
                             type="text"
-                            placeholder="Search topic, protocol, NCR#..."
+                            placeholder="Search topic, protocol, NCR#, file..."
                             class="w-56 rounded-xl border border-slate-200 bg-[#F3F5F7] py-1.5 pr-3 pl-8 text-xs text-slate-700 placeholder-slate-400 focus:border-[#0E84D8] focus:bg-white focus:outline-none"
                         />
                     </div>
@@ -689,13 +803,12 @@ const activeMatrixHeaderTitle = computed(() => {
             </div>
 
             <!-- ===================================================================== -->
-            <!-- VIEW 1: SPREADSHEET MATRIX LOG (ALIGNED WITH SAMPLE IMAGE 1)          -->
+            <!-- VIEW 1: SPREADSHEET MATRIX LOG                                        -->
             <!-- ===================================================================== -->
             <div
                 v-if="viewMode === 'matrix'"
                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
-                <!-- Sheet Header Bar -->
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-4">
                     <div class="flex items-center gap-3">
                         <div class="h-7 w-1.5 rounded-full bg-[#0E84D8]"></div>
@@ -713,7 +826,6 @@ const activeMatrixHeaderTitle = computed(() => {
                     </span>
                 </div>
 
-                <!-- Scrollable Matrix Table -->
                 <div v-if="filteredLogs.length > 0" class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-xs">
                         <tbody>
@@ -913,7 +1025,7 @@ const activeMatrixHeaderTitle = computed(() => {
                             </tr>
 
                             <!-- Row 10: Manager Feedback & Follow-Up -->
-                            <tr>
+                            <tr class="border-b border-slate-200">
                                 <th
                                     class="sticky left-0 z-10 border-r border-white/20 bg-[#0E84D8] px-4 py-3 font-bold text-white align-top"
                                 >
@@ -932,6 +1044,41 @@ const activeMatrixHeaderTitle = computed(() => {
                                         <i class="fa-solid fa-calendar-check"></i>
                                         <span>Follow-Up Review Date: {{ formatDateAU(log.follow_up_date) }}</span>
                                     </div>
+                                </td>
+                            </tr>
+
+                            <!-- Row 11: Attachments (Images / PDF) -->
+                            <tr>
+                                <th
+                                    class="sticky left-0 z-10 border-r border-white/20 bg-[#0E84D8] px-4 py-3 font-bold text-white align-top"
+                                >
+                                    Attachments (Images / PDF)
+                                </th>
+                                <td
+                                    v-for="log in filteredLogs"
+                                    :key="'att-' + log.id"
+                                    class="border-r border-slate-200 bg-white px-4 py-3 align-top"
+                                >
+                                    <div v-if="log.attachments && log.attachments.length > 0" class="flex flex-wrap gap-2">
+                                        <a
+                                            v-for="(att, aIdx) in log.attachments"
+                                            :key="aIdx"
+                                            :href="getAttachmentUrl(att)"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="group flex items-center gap-2 rounded-lg border border-slate-200 bg-[#F3F5F7] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#0E84D8] hover:bg-white"
+                                        >
+                                            <img
+                                                v-if="isImageFile(att)"
+                                                :src="getAttachmentUrl(att)"
+                                                :alt="att.name"
+                                                class="h-7 w-7 rounded object-cover"
+                                            />
+                                            <i v-else class="fa-solid fa-file-pdf text-sm text-rose-600"></i>
+                                            <span class="max-w-[160px] truncate group-hover:text-[#0E84D8]">{{ att.name }}</span>
+                                        </a>
+                                    </div>
+                                    <span v-else class="text-slate-400">—</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -1035,6 +1182,21 @@ const activeMatrixHeaderTitle = computed(() => {
                                     <p class="mb-1 text-[10px] font-bold uppercase text-slate-400">Manager Feedback</p>
                                     <p class="text-[11px] text-slate-700">{{ log.manager_feedback }}</p>
                                 </div>
+                            </div>
+
+                            <!-- Card Attachments -->
+                            <div v-if="log.attachments && log.attachments.length > 0" class="flex flex-wrap gap-2 pt-1">
+                                <a
+                                    v-for="(att, aIdx) in log.attachments"
+                                    :key="aIdx"
+                                    :href="getAttachmentUrl(att)"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F3F5F7] px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#0E84D8] hover:text-[#0E84D8]"
+                                >
+                                    <i :class="isImageFile(att) ? 'fa-solid fa-image text-[#0E84D8]' : 'fa-solid fa-file-pdf text-rose-600'"></i>
+                                    <span class="max-w-[150px] truncate">{{ att.name }}</span>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -1291,6 +1453,95 @@ const activeMatrixHeaderTitle = computed(() => {
                                 placeholder="Manager notes, support plan, and 2-week follow-up assessment..."
                                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-800 focus:border-[#0E84D8] focus:outline-none"
                             ></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Optional Supporting Images / PDFs -->
+                    <div class="rounded-xl border border-dashed border-slate-300 bg-[#F3F5F7]/70 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="font-bold text-slate-700">
+                                    Supporting Documentation — Images / PDFs <span class="font-normal text-slate-400">(Optional)</span>
+                                </label>
+                                <p class="text-[11px] text-slate-500">
+                                    Attach error screenshots, photos, or PDF documents (JPG, PNG, WEBP, PDF • max 10MB each).
+                                </p>
+                            </div>
+                            <label class="cursor-pointer rounded-lg bg-[#0E84D8] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1FA8F0]">
+                                <i class="fa-solid fa-paperclip mr-1"></i>
+                                <span>Choose Files</span>
+                                <input
+                                    type="file"
+                                    multiple
+                                    accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                                    @change="handleFilesSelected"
+                                    class="hidden"
+                                />
+                            </label>
+                        </div>
+
+                        <!-- Existing Saved Attachments (Edit Mode) -->
+                        <div v-if="existingAttachments.length > 0" class="mt-3">
+                            <p class="mb-1.5 text-[10px] font-bold uppercase text-slate-400">Saved Attachments</p>
+                            <div class="flex flex-wrap gap-2">
+                                <div
+                                    v-for="(att, idx) in existingAttachments"
+                                    :key="'existing-' + idx"
+                                    class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+                                >
+                                    <img
+                                        v-if="isImageFile(att)"
+                                        :src="getAttachmentUrl(att)"
+                                        :alt="att.name"
+                                        class="h-8 w-8 rounded object-cover"
+                                    />
+                                    <i v-else class="fa-solid fa-file-pdf text-base text-rose-600"></i>
+                                    <a
+                                        :href="getAttachmentUrl(att)"
+                                        target="_blank"
+                                        class="max-w-[180px] truncate font-semibold text-[#0E84D8] hover:underline"
+                                    >
+                                        {{ att.name }}
+                                    </a>
+                                    <button
+                                        type="button"
+                                        @click="removeExistingAttachment(idx)"
+                                        class="ml-1 text-slate-400 hover:text-rose-600"
+                                        title="Remove attachment"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Newly Selected Files -->
+                        <div v-if="newAttachmentPreviews.length > 0" class="mt-3">
+                            <p class="mb-1.5 text-[10px] font-bold uppercase text-[#0E84D8]">Files to Upload</p>
+                            <div class="flex flex-wrap gap-2">
+                                <div
+                                    v-for="(item, idx) in newAttachmentPreviews"
+                                    :key="'new-' + idx"
+                                    class="flex items-center gap-2 rounded-lg border border-[#58C8F4]/50 bg-white px-2.5 py-1.5"
+                                >
+                                    <img
+                                        v-if="item.isImage && item.previewUrl"
+                                        :src="item.previewUrl"
+                                        :alt="item.name"
+                                        class="h-8 w-8 rounded object-cover"
+                                    />
+                                    <i v-else class="fa-solid fa-file-pdf text-base text-rose-600"></i>
+                                    <span class="max-w-[180px] truncate font-medium text-slate-700">{{ item.name }}</span>
+                                    <button
+                                        type="button"
+                                        @click="removeNewFile(idx)"
+                                        class="ml-1 text-slate-400 hover:text-rose-600"
+                                        title="Remove file"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
