@@ -3,6 +3,10 @@ import { ref, computed, watch } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Components/AdminLayout.vue';
 
+const videoUploadProgress = ref<number | null>(null);
+const isUploadingVideo = ref(false);
+const videoUploadError = ref<string | null>(null);
+
 interface User {
     id: number;
     name: string;
@@ -31,6 +35,7 @@ interface Comment {
     user?: { name: string };
     created_at: string;
 }
+
 
 interface Lesson {
     id: number;
@@ -73,6 +78,77 @@ const props = defineProps<{
         user?: User;
     };
 }>();
+
+// Helper: upload directly to R2 via presigned URL with live progress
+const uploadVideoDirectToR2 = async (file: File, chapterId: number) => {
+    videoUploadError.value = null;
+    videoUploadProgress.value = 0;
+    isUploadingVideo.value = true;
+
+    try {
+        const csrfToken =
+            document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        const presignRes = await fetch('/admin/lessons/presign-video', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({
+                chapter_id: chapterId,
+                filename: file.name,
+                content_type: file.type || 'application/octet-stream',
+                size: file.size,
+            }),
+        });
+
+        if (!presignRes.ok) {
+            const errData = await presignRes.json().catch(() => ({}));
+            throw new Error(errData.message || 'Failed to prepare video upload.');
+        }
+
+        const presignData = await presignRes.json();
+
+        await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('PUT', presignData.upload_url, true);
+
+            const headers = presignData.headers || {};
+            Object.entries(headers).forEach(([k, v]) => {
+                if (k.toLowerCase() !== 'host') {
+                    xhr.setRequestHeader(k, String(v));
+                }
+            });
+
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable) {
+                    videoUploadProgress.value = Math.round((event.loaded / event.total) * 100);
+                }
+            };
+
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve();
+                } else {
+                    reject(new Error(`Storage upload failed (HTTP ${xhr.status}).`));
+                }
+            };
+
+            xhr.onerror = () => reject(new Error('Network/CORS error while uploading video to storage.'));
+            xhr.send(file);
+        });
+
+        return {
+            video_path: presignData.path as string,
+            video_mime_type: file.type || 'video/mp4',
+            video_size: file.size,
+        };
+    } finally {
+        isUploadingVideo.value = false;
+    }
+};
 
 const isAdminOrSuperAdmin = computed(() => {
     const role = props.auth?.user?.role;
@@ -307,14 +383,21 @@ const chapterForm = useForm({
 const lessonForm = useForm({
     title: '',
     video_file: null as File | null,
+    video_path: '' as string,
+    video_mime_type: '' as string,
+    video_size: null as number | null,
     description: '',
     pdf_file: null as File | null,
 });
 
 const lessonEditForm = useForm({
     id: null as number | null,
+    chapter_id: null as number | null,
     title: '',
     video_file: null as File | null,
+    video_path: '' as string,
+    video_mime_type: '' as string,
+    video_size: null as number | null,
     remove_video: false,
     description: '',
     pdf_file: null as File | null,
@@ -442,38 +525,89 @@ const openAddLesson = (chapterId: number) => {
     }
 };
 
-const addLesson = (chapterId: number) => {
-    if (!isAdminOrSuperAdmin.value) return;
-    lessonForm.post(`/admin/chapters/${chapterId}/lessons`, {
-        forceFormData: true,
-        onSuccess: () => {
-            lessonForm.reset();
-            addingLessonToChapterId.value = null;
-        },
-    });
+const addLesson = async (chapterId: number) => {
+    if (!isAdminOrSuperAdmin.value || isUploadingVideo.value) return;
+
+    try {
+        if (lessonForm.video_file) {
+            const uploaded = await uploadVideoDirectToR2(lessonForm.video_file, chapterId);
+            lessonForm.video_path = uploaded.video_path;
+            lessonForm.video_mime_type = uploaded.video_mime_type;
+            lessonForm.video_size = uploaded.video_size;
+        }
+
+        lessonForm
+            .transform((data) => ({
+                title: data.title,
+                video_path: data.video_path || null,
+                video_mime_type: data.video_mime_type || null,
+                video_size: data.video_size || null,
+                description: data.description,
+                pdf_file: data.pdf_file,
+            }))
+            .post(`/admin/chapters/${chapterId}/lessons`, {
+                forceFormData: true,
+                onSuccess: () => {
+                    lessonForm.reset();
+                    videoUploadProgress.value = null;
+                    addingLessonToChapterId.value = null;
+                },
+            });
+    } catch (err: any) {
+        videoUploadError.value = err?.message || 'Video upload failed.';
+    }
 };
 
-const openEditLesson = (lesson: Lesson) => {
+const openEditLesson = (lesson: Lesson, chapterId?: number) => {
     if (!isAdminOrSuperAdmin.value) return;
     lessonEditForm.reset();
+    videoUploadError.value = null;
+    videoUploadProgress.value = null;
     lessonEditForm.id = lesson.id;
+    lessonEditForm.chapter_id = chapterId || lesson.chapter_id || activeCourse.value?.chapters[0]?.id || null;
     lessonEditForm.title = lesson.title;
     lessonEditForm.video_file = null;
+    lessonEditForm.video_path = '';
+    lessonEditForm.video_mime_type = '';
+    lessonEditForm.video_size = null;
     lessonEditForm.remove_video = false;
     lessonEditForm.description = lesson.description || '';
     lessonEditForm.pdf_file = null;
     showEditLessonModal.value = true;
 };
 
-const updateLesson = () => {
-    if (!isAdminOrSuperAdmin.value || !lessonEditForm.id) return;
-    lessonEditForm.post(`/admin/lessons/${lessonEditForm.id}`, {
-        forceFormData: true,
-        onSuccess: () => {
-            showEditLessonModal.value = false;
-            lessonEditForm.reset();
-        },
-    });
+const updateLesson = async () => {
+    if (!isAdminOrSuperAdmin.value || !lessonEditForm.id || isUploadingVideo.value) return;
+
+    try {
+        if (lessonEditForm.video_file && lessonEditForm.chapter_id) {
+            const uploaded = await uploadVideoDirectToR2(lessonEditForm.video_file, lessonEditForm.chapter_id);
+            lessonEditForm.video_path = uploaded.video_path;
+            lessonEditForm.video_mime_type = uploaded.video_mime_type;
+            lessonEditForm.video_size = uploaded.video_size;
+        }
+
+        lessonEditForm
+            .transform((data) => ({
+                title: data.title,
+                video_path: data.video_path || null,
+                video_mime_type: data.video_mime_type || null,
+                video_size: data.video_size || null,
+                remove_video: data.remove_video,
+                description: data.description,
+                pdf_file: data.pdf_file,
+            }))
+            .post(`/admin/lessons/${lessonEditForm.id}`, {
+                forceFormData: true,
+                onSuccess: () => {
+                    showEditLessonModal.value = false;
+                    videoUploadProgress.value = null;
+                    lessonEditForm.reset();
+                },
+            });
+    } catch (err: any) {
+        videoUploadError.value = err?.message || 'Video upload failed.';
+    }
 };
 
 const deleteLesson = (lessonId: number) => {
@@ -1441,7 +1575,7 @@ const submitQuizAnswers = (quizId: number) => {
 
                                         <div v-if="isAdminOrSuperAdmin" @click.stop class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
                                             <button
-                                                @click="openEditLesson(lesson)"
+                                                @click="openEditLesson(lesson, chapter.id)"
                                                 class="w-6 h-6 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-[#0E84D8] flex items-center justify-center text-[10px] cursor-pointer"
                                                 title="Edit Lesson"
                                             >

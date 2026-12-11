@@ -73,6 +73,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/chapters/{chapter}', [CourseController::class, 'updateChapter']);       // Added route for updating chapters
         Route::delete('/chapters/{chapter}', [CourseController::class, 'deleteChapter']);   // Added route for deleting chapters
 
+        Route::post('/lessons/presign-video', [CourseController::class, 'presignLessonVideo']);
         Route::post('/chapters/{chapter}/lessons', [CourseController::class, 'storeLesson']);
         Route::post('/lessons/{lesson}', [CourseController::class, 'updateLesson']);
         Route::put('/lessons/{lesson}', [CourseController::class, 'updateLesson']);

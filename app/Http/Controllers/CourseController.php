@@ -19,25 +19,12 @@ class CourseController extends Controller
         'mp4', 'mov', 'm4v', 'webm', 'ogg', 'ogv', 'avi', 'mkv', 'wmv', 'flv', '3gp',
     ];
 
-    // Max size in KB (2,097,152 KB = 2 GB). Adjust to fit your PHP & server limits.
-    private const MAX_VIDEO_SIZE_KB = 2097152;
+    // Max size in bytes (2 GB)
+    private const MAX_VIDEO_SIZE_BYTES = 2147483648;
 
     private function videoDisk(): string
     {
         return config('filesystems.lesson_video_disk', 'public');
-    }
-
-    private function videoRules(bool $required = false): array
-    {
-        $presence = $required ? 'required' : 'nullable';
-
-        return [
-            $presence,
-            'file',
-            'max:' . self::MAX_VIDEO_SIZE_KB,
-            'extensions:' . implode(',', self::ALLOWED_VIDEO_EXTENSIONS),
-            'mimetypes:video/mp4,video/quicktime,video/x-m4v,video/webm,video/ogg,application/ogg,video/x-msvideo,video/x-matroska,video/x-ms-wmv,video/x-flv,video/3gpp,application/octet-stream',
-        ];
     }
 
     private function authorizeAdmin()
@@ -56,6 +43,58 @@ class CourseController extends Controller
             'auth' => [
                 'user' => auth('admin')->user(),
             ],
+        ]);
+    }
+
+    /**
+     * Generate a short-lived presigned PUT URL so the browser uploads directly to R2.
+     */
+    public function presignLessonVideo(Request $request)
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'chapter_id' => 'required|integer|exists:chapters,id',
+            'filename' => 'required|string|max:255',
+            'content_type' => 'nullable|string|max:120',
+            'size' => 'required|integer|min:1|max:' . self::MAX_VIDEO_SIZE_BYTES,
+        ]);
+
+        $extension = strtolower(pathinfo($validated['filename'], PATHINFO_EXTENSION));
+        if (!in_array($extension, self::ALLOWED_VIDEO_EXTENSIONS, true)) {
+            return response()->json([
+                'message' => 'Unsupported video extension. Allowed: ' . implode(', ', self::ALLOWED_VIDEO_EXTENSIONS),
+            ], 422);
+        }
+
+        $disk = $this->videoDisk();
+        $contentType = $validated['content_type'] ?: 'application/octet-stream';
+        $path = sprintf(
+            'lessons/videos/chapter-%d/%s.%s',
+            $validated['chapter_id'],
+            Str::uuid(),
+            $extension
+        );
+
+        // Local fallback if LESSON_VIDEO_DISK=public
+        if ($disk === 'public') {
+            return response()->json([
+                'direct_upload' => false,
+                'path' => $path,
+            ]);
+        }
+
+        $signed = Storage::disk($disk)->temporaryUploadUrl(
+            $path,
+            now()->addMinutes(30),
+            ['ContentType' => $contentType]
+        );
+
+        return response()->json([
+            'direct_upload' => true,
+            'upload_url' => $signed['url'],
+            'headers' => $signed['headers'] ?? ['Content-Type' => $contentType],
+            'path' => $path,
         ]);
     }
 
@@ -142,22 +181,12 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'video_file' => $this->videoRules(false),
+            'video_path' => 'nullable|string|max:500|starts_with:lessons/videos/',
+            'video_mime_type' => 'nullable|string|max:120',
+            'video_size' => 'nullable|integer|min:1|max:' . self::MAX_VIDEO_SIZE_BYTES,
             'description' => 'nullable|string',
-            'pdf_file' => 'nullable|file|mimes:pdf|max:20480', // Max 20MB PDF
+            'pdf_file' => 'nullable|file|mimes:pdf|max:20480',
         ]);
-
-        $disk = $this->videoDisk();
-        $videoPath = null;
-        $videoMime = null;
-        $videoSize = null;
-
-        if ($request->hasFile('video_file')) {
-            $file = $request->file('video_file');
-            $videoPath = $file->store("lessons/videos/chapter-{$chapter->id}", $disk);
-            $videoMime = $file->getClientMimeType();
-            $videoSize = $file->getSize();
-        }
 
         $pdfPath = null;
         if ($request->hasFile('pdf_file')) {
@@ -167,9 +196,9 @@ class CourseController extends Controller
         $chapter->lessons()->create([
             'title' => $validated['title'],
             'video_url' => null,
-            'video_path' => $videoPath,
-            'video_mime_type' => $videoMime,
-            'video_size' => $videoSize,
+            'video_path' => $validated['video_path'] ?? null,
+            'video_mime_type' => $validated['video_mime_type'] ?? null,
+            'video_size' => $validated['video_size'] ?? null,
             'pdf_path' => $pdfPath,
             'description' => $validated['description'] ?? null,
             'sort_order' => $chapter->lessons()->count() + 1,
@@ -184,7 +213,9 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'video_file' => $this->videoRules(false),
+            'video_path' => 'nullable|string|max:500|starts_with:lessons/videos/',
+            'video_mime_type' => 'nullable|string|max:120',
+            'video_size' => 'nullable|integer|min:1|max:' . self::MAX_VIDEO_SIZE_BYTES,
             'remove_video' => 'nullable|boolean',
             'description' => 'nullable|string',
             'pdf_file' => 'nullable|file|mimes:pdf|max:20480',
@@ -197,16 +228,14 @@ class CourseController extends Controller
             'description' => $validated['description'] ?? null,
         ];
 
-        if ($request->hasFile('video_file')) {
+        if (!empty($validated['video_path']) && $validated['video_path'] !== $lesson->video_path) {
             if ($lesson->video_path && Storage::disk($disk)->exists($lesson->video_path)) {
                 Storage::disk($disk)->delete($lesson->video_path);
             }
-
-            $file = $request->file('video_file');
             $data['video_url'] = null;
-            $data['video_path'] = $file->store("lessons/videos/chapter-{$lesson->chapter_id}", $disk);
-            $data['video_mime_type'] = $file->getClientMimeType();
-            $data['video_size'] = $file->getSize();
+            $data['video_path'] = $validated['video_path'];
+            $data['video_mime_type'] = $validated['video_mime_type'] ?? null;
+            $data['video_size'] = $validated['video_size'] ?? null;
         } elseif (!empty($validated['remove_video'])) {
             if ($lesson->video_path && Storage::disk($disk)->exists($lesson->video_path)) {
                 Storage::disk($disk)->delete($lesson->video_path);
